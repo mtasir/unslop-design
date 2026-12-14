@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Unslop — Static Design Linter for AI-Assisted UI</title>
+  <link rel="stylesheet" href="../core/DESIGN_TOKENS_STARTER.css" />
+  <style>
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+    }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 4rem 1.5rem;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 5vw, 3.75rem);
+      line-height: 1.08;
+      margin: 0.75rem 0 1.25rem;
+      max-width: 18ch;
+    }
+    p.lead {
+      max-width: var(--measure);
+      color: var(--ink-secondary);
+      font-size: 1.125rem;
+    }
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 2rem;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      padding: 0.7rem 1.25rem;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      font-weight: 600;
+      transition: background var(--duration-fast) var(--ease-standard);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      padding: 0.7rem 1.25rem;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+    }
+    .spec-list {
+      margin-top: 4rem;
+      border-top: 1px solid var(--border-hairline);
+    }
+    .spec-row {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 1.5rem;
+      padding: 1.25rem 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .spec-key {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Design Quality Gate</div>
+    <h1>Ship interfaces that look authored, not generated.</h1>
+    <p class="lead">
+      Unslop pairs a single anti-slop rulebook with native adapters for Gemini, Antigravity,
+      ChatGPT, Codex, Claude, Claude Code, and OpenCode, plus a zero-dependency CLI scanner.
+    </p>
+    <div class="actions">
+      <a class="btn-primary" href="#install">Install CLI</a>
+      <a class="btn-secondary" href="#rules">Inspect Rules</a>
+    </div>
+
+    <section class="spec-list" aria-label="Core capabilities">
+      <div class="spec-row">
+        <div class="spec-key">01 / Rules</div>
+        <div>20 machine-readable checks covering gradients, typography, layout rhythm, copy clichés, and contrast.</div>
+      </div>
+      <div class="spec-row">
+        <div class="spec-key">02 / Adapters</div>
+        <div>One command installs native instruction files for every major AI coding and design assistant.</div>
+      </div>
+      <div class="spec-row">
+        <div class="spec-key">03 / CI Gate</div>
+        <div>Run in GitHub Actions with strict mode to block synthetic UI tropes before merge.</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
