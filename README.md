@@ -1,24 +1,31 @@
-# unslop-design
+<p align="center">
+  <img src="assets/banner.svg" alt="unslop-design banner" width="100%" />
+</p>
 
-Remove generic **"AI slop"** design patterns from your AI-assisted web and UI projects.
+<p align="center">
+  <img src="https://img.shields.io/badge/version-2.0.0-141413?style=flat-square" alt="Version 2.0.0" />
+  <img src="https://img.shields.io/badge/rules-30_anti--slop_checks-B84222?style=flat-square" alt="30 Anti-Slop Checks" />
+  <img src="https://img.shields.io/badge/platforms-13_AI_tools-215732?style=flat-square" alt="13 AI Tools" />
+  <img src="https://img.shields.io/badge/dependencies-zero_(Python_3.9%2B)-0047AB?style=flat-square" alt="Zero Dependencies" />
+  <img src="https://img.shields.io/badge/license-MIT-52525B?style=flat-square" alt="MIT License" />
+</p>
 
-`unslop-design` combines a **single canonical anti-slop design rulebook**, a **zero-dependency CLI scanner**, and **native adapters** for every major AI coding and design environment: **Gemini, Google Antigravity, ChatGPT, OpenAI Codex, Claude, Claude Code, OpenCode, Cursor, Windsurf, and GitHub Copilot**.
+Remove generic **"AI slop"** design patterns from your AI-assisted web and UI projects — **before generation** (via native AI rules, skills, and workflows) and **after generation** (via a zero-dependency CLI scanner, interactive HTML audit reports, pre-commit hook, and reusable GitHub Action).
 
-## Why This Exists
+## What's Inside
 
-Out of the box, LLMs converge on the exact same visual clichés:
-- Purple-to-blue gradients and floating `blur-3xl` neon orbs
-- Stacked frosted-glass cards with `rounded-3xl shadow-2xl hover:scale-105`
-- Pulsing `✨ AI-Powered` hero badges and decorative rocket/sparkle emojis
-- Empty copy (*"Unleash the power of"*, *"Elevate your workflow"*) and fabricated testimonials (*"Sarah Jenkins, CTO at TechFlow"*)
+- **30 Machine-Readable Anti-Slop Rules (`core/rules.json`)**: Catches purple-blue gradients, 3-stop neon gradients, floating `blur-3xl` orbs, neon glow shadows, glassmorphism bloat, fake macOS traffic-light dots, decorative UI emojis, pulsing hero pills, Inter-only defaults, AI buzzword headlines, fake testimonials, vanity metrics, missing `prefers-reduced-motion`, and accessibility issues.
+- **13 Native AI Platform Adapters (`adapters/`)**: Automatically synced from one canonical source (`core/SYSTEM_PROMPT.md`) via `unslop sync`.
+- **5 Curated Non-Slop Design Token Presets (`presets/`)**: `editorial-paper`, `swiss-grid`, `studio-dark`, `botanical-calm`, and `industrial-mono`.
+- **Zero-Dependency CLI (`cli/unslop.py`)**: Outputs `text`, `json`, `markdown`, or a filterable **interactive HTML audit report** (`--format html`).
+- **Config & Escape Hatches**: Supports `.unsloprc.json`, `.unslopignore`, and inline `unslop-ignore` / `unslop-ignore-next-line` comments.
+- **CI/CD Ready**: Includes a reusable **GitHub Action (`action.yml`)** and **pre-commit hook (`.pre-commit-hooks.yaml`)**.
 
-`unslop-design` stops those patterns **before generation** (via native AI rules/skills) and **after generation** (via static linting in your terminal or GitHub Actions).
-
-## Platform Compatibility Matrix
+## Platform Compatibility Matrix (13 Tools)
 
 | Tool / Platform | Install Target | Installed Files |
 | :--- | :--- | :--- |
-| **Google Gemini / Gemini CLI** | `--target gemini` | `GEMINI.md` (+ `adapters/gemini/gem-instructions.md` for Gems) |
+| **Google Gemini / Gemini CLI** | `--target gemini` | `GEMINI.md` (+ `gem-instructions.md` for Gems/AI Studio) |
 | **Google Antigravity** | `--target antigravity` | `.agent/rules/unslop-design.md`, `.agent/workflows/audit-ui-slop.md`, `.agent/skills/unslop-design/SKILL.md` |
 | **ChatGPT (Projects & GPTs)** | `--target chatgpt` | `docs/ai-rules/chatgpt-custom-instructions.md`, `docs/ai-rules/chatgpt-gpt-system-prompt.md` |
 | **OpenAI Codex CLI** | `--target codex` | `AGENTS.md` |
@@ -28,71 +35,81 @@ Out of the box, LLMs converge on the exact same visual clichés:
 | **Cursor** | `--target cursor` | `.cursor/rules/unslop-design.mdc` |
 | **Windsurf** | `--target windsurf` | `.windsurfrules` |
 | **GitHub Copilot** | `--target copilot` | `.github/copilot-instructions.md` |
+| **Cline / Roo Code** | `--target cline` | `.clinerules` |
+| **Aider** | `--target aider` | `CONVENTIONS.md` |
+| **Zed Assistant** | `--target zed` | `.rules` |
 
 ## Quickstart
 
-Requires **Python 3.9+** (zero external dependencies).
+Requires **Python 3.9+** with zero external packages.
 
-### 1. Install rules into your project
+### 1. Install rules + a curated design preset into your project
 
 ```bash
-# Install for a specific tool (e.g., Claude Code, Antigravity, OpenCode, Gemini)
-python3 cli/unslop.py install --target claude-code --dest /path/to/your-project --with-tokens
+# Install for Claude Code with the Swiss Grid preset
+python3 cli/unslop.py install --target claude-code --dest /path/to/your-project --preset swiss-grid
 
-# Or install adapters for all supported tools at once
+# Install for Antigravity, Gemini, or OpenCode
+python3 cli/unslop.py install --target antigravity --dest /path/to/your-project --preset editorial-paper
+
+# Or install all 13 adapters at once
 python3 cli/unslop.py install --target all --dest /path/to/your-project --force
 ```
 
-On Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
-.\scripts\install.ps1 -Target opencode -Dest C:\path\to\your-project
+.\scripts\install.ps1 -Target opencode -Dest C:\path\to\your-project -Preset studio-dark
 ```
 
-### 2. Scan a project for AI-slop patterns
+### 2. Scan your UI code & generate an HTML report
 
 ```bash
-# Human-readable report with Slop Score (0-100)
+# Terminal summary with Slop Score (0-100)
 python3 cli/unslop.py scan ./src
 
-# Strict CI mode (exits 1 if any error-level slop rule triggers)
-python3 cli/unslop.py scan ./src --strict
+# Generate an interactive HTML audit report
+python3 cli/unslop.py scan ./src --format html --output slop-report.html
 
-# JSON or Markdown output for PR comments
-python3 cli/unslop.py scan ./src --format markdown
+# Strict CI gate (fails on any error-level slop finding)
+python3 cli/unslop.py scan ./src --strict --max-score 15
 ```
 
-### 3. Try it on the bundled before/after examples
+### 3. Customize rules or suppress intentional exceptions
 
 ```bash
-python3 cli/unslop.py scan examples/slop-landing.html
-python3 cli/unslop.py scan examples/crafted-landing.html --strict
+# Create .unsloprc.json and .unslopignore
+python3 cli/unslop.py init
 ```
 
-## Repository Structure
+Inline suppression in HTML/CSS/JSX:
 
-```text
-unslop-design/
-├── core/
-│   ├── SYSTEM_PROMPT.md          # Canonical anti-slop design rules
-│   ├── ANTI_PATTERNS.md          # Side-by-side Slop vs. Craft guide
-│   ├── DESIGN_TOKENS_STARTER.css # Restraint-first CSS custom properties
-│   └── rules.json                # 20 machine-readable detection rules
-├── adapters/                     # Native configs for 10+ AI tools
-├── cli/
-│   └── unslop.py                 # Zero-dependency scanner & installer CLI
-├── bin/                          # POSIX & Windows command wrappers
-├── scripts/                      # install.sh & install.ps1 helpers
-├── examples/                     # Before (slop) vs. After (crafted) HTML
-├── tests/                        # Automated unittest suite
-└── .github/workflows/ci.yml      # GitHub Actions quality gate
+```html
+<!-- unslop-ignore-next-line COLOR-003 -->
+<h1 class="bg-clip-text text-transparent">Intentional art-direction headline</h1>
 ```
 
-## Running Tests
+### 4. Use as a GitHub Action in any repository
+
+```yaml
+- name: Audit UI for AI slop
+  uses: YOUR-USERNAME/unslop-design@main
+  with:
+    path: src
+    strict: "true"
+    max-score: "20"
+```
+
+## Contributing & Adapter Sync
+
+Edit `core/SYSTEM_PROMPT.md` once and run:
 
 ```bash
+python3 cli/unslop.py sync
 python3 -m unittest discover -s tests -v
 ```
+
+CI automatically enforces `python3 cli/unslop.py sync --check` so adapters never drift out of sync.
 
 ## License
 

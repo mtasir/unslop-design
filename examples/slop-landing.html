@@ -5,13 +5,14 @@
   <title>NexusAI — Elevate Your Workflow</title>
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #000000; color: #fff; }
+    @keyframes floaty { 0% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
   </style>
 </head>
 <body>
   <div class="relative overflow-hidden">
     <div class="blur-3xl rounded-full bg-purple-600/30 w-96 h-96"></div>
     <span class="animate-pulse">✨ Now in Beta — AI-Powered Platform</span>
-    <h1 class="bg-clip-text text-transparent bg-gradient-to-r from-purple-500 to-blue-500">
+    <h1 class="bg-clip-text text-transparent bg-gradient-to-r from-purple-500 via-pink-500 to-blue-500">
       Unleash the power of next-generation AI to elevate your workflow
     </h1>
     <p class="text-center text-gray-400 bg-white">
@@ -21,10 +22,12 @@
     <a href="#">Learn More</a>
   </div>
 
+  <h2>Why Choose Us?</h2>
   <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
-    <div class="rounded-3xl shadow-2xl backdrop-blur-xl bg-white/10 hover:scale-105 transition p-8">
+    <div class="p-[1px] bg-gradient-to-r from-purple-500 to-blue-500 rounded-3xl shadow-2xl shadow-purple-500/40 backdrop-blur-xl bg-white/10 hover:scale-105 transition p-8">
+      <div class="flex gap-1"><span class="bg-red-500 w-3 h-3"></span><span class="bg-yellow-500 w-3 h-3"></span><span class="bg-green-500 w-3 h-3"></span></div>
       <div class="w-12 h-12 rounded-xl animate-bounce">🚀 Launch Fast</div>
-      <p>Trusted by 10,000+ happy teams with 99.99% uptime.</p>
+      <ul><li>✅ <strong>Instant Setup:</strong> Trusted by 10,000+ happy teams with 99.99% uptime.</li></ul>
     </div>
   </section>
 

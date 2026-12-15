@@ -1,0 +1,6 @@
+- id: unslop-design
+  name: Unslop Design Linter
+  description: Block AI-slop UI patterns before commit
+  entry: python3 cli/unslop.py scan --strict
+  language: system
+  files: \.(html|css|scss|jsx|tsx|vue|svelte)$

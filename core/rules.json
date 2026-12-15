@@ -1,14 +1,14 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "name": "unslop-design-rules",
-  "description": "Machine-readable anti-AI-slop design rules for HTML, CSS, JSX/TSX, Vue, Svelte, and UI copy.",
+  "description": "30 machine-readable anti-AI-slop design rules across color, components, typography, copy, layout, motion, and accessibility.",
   "rules": [
     {
       "id": "COLOR-001",
       "category": "color",
       "severity": "error",
       "weight": 12,
-      "title": "Default AI Purple-Indigo-Blue Gradient Clich\u00e9",
+      "title": "Default AI Purple-Indigo-Blue Gradient Cliche",
       "pattern": "(from-(?:purple|violet|indigo|fuchsia)-[456]00[^\\n\\\"'`]*to-(?:blue|cyan|pink|indigo|purple)-[456]00|linear-gradient\\([^)]*(?:#(?:6366f1|8b5cf6|a855f7|7c3aed|4f46e5)[^)]*#(?:3b82f6|06b6d4|ec4899|6366f1|8b5cf6)|purple[^)]*blue))",
       "file_types": [
         ".html",
@@ -20,7 +20,7 @@
         ".svelte"
       ],
       "why": "The purple-to-blue gradient is the single strongest visual fingerprint of unedited LLM-generated UI.",
-      "fix": "Choose an intentional, domain-grounded palette with one primary surface, one ink color, and one restrained accent."
+      "fix": "Choose a domain-grounded palette with one surface hierarchy, one high-contrast ink pair, and one restrained accent."
     },
     {
       "id": "COLOR-002",
@@ -39,7 +39,7 @@
         ".svelte"
       ],
       "why": "Floating blurred neon blobs behind heroes and cards substitute visual noise for real layout hierarchy.",
-      "fix": "Remove decorative ambient orbs; create depth with crisp borders, spacing rhythm, and surface contrast."
+      "fix": "Remove decorative ambient orbs; build depth with crisp 1px borders, spacing rhythm, and surface contrast."
     },
     {
       "id": "COLOR-003",
@@ -57,30 +57,68 @@
         ".vue",
         ".svelte"
       ],
-      "why": "Rainbow or multi-stop gradient headlines reduce legibility and scream generic AI SaaS template.",
-      "fix": "Set headlines in high-contrast solid ink and use typography weight, scale, or italic emphasis for hierarchy."
+      "why": "Multi-stop gradient headlines reduce legibility and immediately signal a generic AI SaaS template.",
+      "fix": "Set headlines in high-contrast solid ink and use scale, weight, or italic emphasis for hierarchy."
     },
     {
       "id": "COLOR-004",
       "category": "color",
       "severity": "warn",
       "weight": 5,
-      "title": "Pure Pitch-Black (#000) or Raw Stark-White Default Without Surface Scale",
+      "title": "Flat Pitch-Black (#000) Background Without Tonal Scale",
       "pattern": "background(?:-color)?:\\s*(?:#000000|#000\\b)(?!\\s*;?\\s*/\\*\\s*intentional)",
       "file_types": [
         ".css",
         ".scss",
         ".html"
       ],
-      "why": "Flat #000000 backgrounds with harsh white text create halation and lack tonal depth.",
-      "fix": "Use a calibrated dark surface scale (e.g., #111214 / #181a1f) or warm off-white paper (#faf9f6) with deep charcoal ink."
+      "why": "Flat #000000 backgrounds with harsh pure white text cause halation and lack tonal depth.",
+      "fix": "Use a calibrated dark surface scale (e.g., #111214 / #181A1F) or warm off-white paper (#FAF9F6)."
+    },
+    {
+      "id": "COLOR-005",
+      "category": "color",
+      "severity": "error",
+      "weight": 9,
+      "title": "Three-Stop Rainbow / Neon Gradient Overload",
+      "pattern": "from-(?:pink|purple|violet|fuchsia|cyan|indigo)-[456]00[^\\n\\\"'`]*via-(?:purple|pink|indigo|blue|cyan|fuchsia)-[456]00[^\\n\\\"'`]*to-(?:blue|cyan|pink|purple|emerald|amber)-[456]00",
+      "file_types": [
+        ".html",
+        ".css",
+        ".scss",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "Three-stop neon gradients overwhelm content and scream unedited AI boilerplate.",
+      "fix": "Use a solid surface or a subtle, low-contrast tonal shift within a single neutral hue."
+    },
+    {
+      "id": "COLOR-006",
+      "category": "color",
+      "severity": "warn",
+      "weight": 6,
+      "title": "Neon Colored Glow Shadow on Buttons or Cards",
+      "pattern": "(shadow-(?:purple|violet|indigo|fuchsia|pink|cyan)-[456]00/\\d+|box-shadow:\\s*0\\s+0\\s+(?:[2-9]\\d|1\\d\\d)px\\s+rgba?\\(\\s*(?:139|168|99|236|59|6),)",
+      "file_types": [
+        ".html",
+        ".css",
+        ".scss",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "Colored neon outer glows around cards and CTAs mimic generic cyberpunk AI templates.",
+      "fix": "Use crisp hairline borders or subtle neutral elevation shadows."
     },
     {
       "id": "STYLE-001",
       "category": "components",
       "severity": "warn",
       "weight": 8,
-      "title": "Overused Glassmorphism Stacking",
+      "title": "Overused Glassmorphism Card Stacking",
       "pattern": "(backdrop-blur-(?:lg|xl|2xl|3xl)[^\\n]*bg-(?:white|slate|zinc|gray)/\\d+|backdrop-filter:\\s*blur\\((?:1[6-9]|[2-9]\\d)px\\))",
       "file_types": [
         ".html",
@@ -91,8 +129,8 @@
         ".vue",
         ".svelte"
       ],
-      "why": "Heavy frosted-glass cards over dark gradients are an overused AI boilerplate pattern that hurts readability.",
-      "fix": "Use solid or subtly tinted surfaces with crisp 1px borders; reserve backdrop blur only for sticky navigation bars."
+      "why": "Heavy frosted-glass cards over dark gradients hurt text readability and look mass-generated.",
+      "fix": "Use solid or subtly tinted surfaces with crisp 1px borders; reserve backdrop blur for sticky navbars."
     },
     {
       "id": "STYLE-002",
@@ -110,8 +148,8 @@
         ".vue",
         ".svelte"
       ],
-      "why": "Combining huge border radii with heavy drop shadows makes every card look like a floating plastic widget.",
-      "fix": "Use restrained radii (4px\u201312px) and subtle hairline borders or low-opacity directional shadows."
+      "why": "Stacking huge border radii with heavy drop shadows makes every container feel like a plastic widget.",
+      "fix": "Use restrained radii (4px-12px) and clean hairline borders or subtle directional shadows."
     },
     {
       "id": "STYLE-003",
@@ -127,7 +165,7 @@
         ".vue",
         ".svelte"
       ],
-      "why": "Sprinkling sparkle, rocket, and lightning emojis in headings, badges, and buttons is a classic AI-generated UI tell.",
+      "why": "Sprinkling sparkle, rocket, and lightning emojis across headings, pills, and buttons is a classic AI UI tell.",
       "fix": "Remove decorative emojis from UI chrome; use a consistent monochrome SVG icon set only where icons aid scanning."
     },
     {
@@ -135,7 +173,7 @@
       "category": "components",
       "severity": "warn",
       "weight": 6,
-      "title": "Glowing Pulsing Status Pill Above Hero Headline",
+      "title": "Pulsing Status Pill Above Hero Headline",
       "pattern": "(animate-ping|animate-pulse)[^\\n]{0,120}(?:Introducing|Now in Beta|AI-Powered|New Release|v\\d+\\.\\d+)",
       "file_types": [
         ".html",
@@ -144,8 +182,42 @@
         ".vue",
         ".svelte"
       ],
-      "why": "Every AI landing page opens with an animated pulsing badge pill above a centered H1.",
-      "fix": "Lead directly with a sharp eyebrow label or headline without pulsing animations."
+      "why": "Every AI landing page opens with a pulsing dot badge pill centered above the H1.",
+      "fix": "Lead directly with a sharp static eyebrow label or headline without pulsing animations."
+    },
+    {
+      "id": "STYLE-005",
+      "category": "components",
+      "severity": "warn",
+      "weight": 5,
+      "title": "Fake macOS Traffic-Light Dots on Non-Terminal Cards",
+      "pattern": "bg-red-[45]00[^\\n]{0,120}bg-yellow-[45]00[^\\n]{0,120}bg-green-[45]00",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "Slapping decorative red/yellow/green window dots onto arbitrary cards is an overused AI mockup trope.",
+      "fix": "Frame real product previews cleanly with a minimal border and real caption instead of fake OS chrome."
+    },
+    {
+      "id": "STYLE-006",
+      "category": "components",
+      "severity": "warn",
+      "weight": 5,
+      "title": "1px Neon Gradient Border Wrapper Trick",
+      "pattern": "p-\\[1px\\][^\\n\\\"'`]*bg-gradient-to-|bg-gradient-to-[^\\n\\\"'`]*p-\\[1px\\]",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "Wrapping every card or CTA in a 1px rainbow gradient border is a recurring LLM styling clich\u00e9.",
+      "fix": "Use a crisp solid 1px border (e.g., var(--border-hairline)) with a clean hover border transition."
     },
     {
       "id": "TYPE-001",
@@ -159,15 +231,15 @@
         ".scss",
         ".html"
       ],
-      "why": "Defaulting blindly to Inter or Roboto for every project flattens brand character.",
-      "fix": "Pair a characterful display or editorial face with a crisp body typeface suited to the product domain."
+      "why": "Defaulting blindly to Inter or Roboto on every site erases brand identity.",
+      "fix": "Pair a characterful display or editorial typeface with a crisp body font suited to the domain."
     },
     {
       "id": "TYPE-002",
       "category": "typography",
       "severity": "warn",
       "weight": 5,
-      "title": "Over-tracked Uppercase Micro-labels Everywhere",
+      "title": "Over-Tracked Uppercase Micro-Labels",
       "pattern": "tracking-widest[^\\n]*uppercase|letter-spacing:\\s*0\\.[2-9]\\d*em",
       "file_types": [
         ".html",
@@ -178,8 +250,25 @@
         ".vue",
         ".svelte"
       ],
-      "why": "Excessive letter-spacing (0.2em+) on uppercase labels looks amateur and breaks horizontal rhythm.",
-      "fix": "Keep uppercase tracking tight and optical (0.06em to 0.1em)."
+      "why": "Excessive letter-spacing (0.2em+) on uppercase labels looks amateur and disrupts rhythm.",
+      "fix": "Keep uppercase tracking optical and tight (0.06em to 0.1em)."
+    },
+    {
+      "id": "TYPE-003",
+      "category": "typography",
+      "severity": "warn",
+      "weight": 5,
+      "title": "Overuse of Bold Lead-In Emoji Bullet Lists",
+      "pattern": "<li[^>]*>\\s*(?:\u2705|\u2728|\ud83d\ude80|\u26a1|\ud83d\udd25|\ud83d\udca1|\ud83d\udc49)\\s*<(?:strong|b)>",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "Checkmark/rocket emoji bullets followed by bold colon labels look copied directly from a chatbot response.",
+      "fix": "Use clean typographic lists, specification rows, or monochrome vector icons."
     },
     {
       "id": "COPY-001",
@@ -205,7 +294,7 @@
       "severity": "error",
       "weight": 8,
       "title": "Generic AI Filler Copy / Buzzword Soup",
-      "pattern": "\\b(?:cutting-edge|game-changing|delve into|harness the power|empowering teams|effortlessly scale|robust and scalable|blazingly fast|all-in-one solution|synergize)\\b",
+      "pattern": "\\b(?:cutting-edge|game-changing|delve into|harness the power|empowering teams|effortlessly scale|robust and scalable|blazingly fast|all-in-one solution|synergize|paradigm shift)\\b",
       "file_types": [
         ".html",
         ".jsx",
@@ -215,7 +304,7 @@
         ".md"
       ],
       "why": "High-frequency LLM filler adjectives weaken credibility and make every product sound identical.",
-      "fix": "Replace vague superlatives with specific facts, workflows, constraints, or numbers."
+      "fix": "Replace vague superlatives with specific facts, workflows, constraints, or real numbers."
     },
     {
       "id": "COPY-003",
@@ -223,7 +312,7 @@
       "severity": "error",
       "weight": 10,
       "title": "Fabricated AI Persona Names in Testimonials",
-      "pattern": "\\b(?:Sarah Jenkins|Alex Rivera|Marcus Vance|Elena Rostova|Maya Lin|Liam Chen|Jordan Taylor|Acme Corp|TechFlow|InnovateX|NexusAI)\\b",
+      "pattern": "\\b(?:Sarah Jenkins|Alex Rivera|Marcus Vance|Elena Rostova|Maya Lin|Liam Chen|Jordan Taylor|David Kim|Acme Corp|TechFlow|InnovateX|NexusAI|SynergyLabs)\\b",
       "file_types": [
         ".html",
         ".jsx",
@@ -232,7 +321,7 @@
         ".svelte"
       ],
       "why": "LLMs repeatedly invent the exact same placeholder customer names and fictional companies.",
-      "fix": "Use verified customer quotes or clearly marked placeholder slots ([Customer Name, Role]) until real copy is provided."
+      "fix": "Use verified customer quotes or explicit placeholder slots ([Customer Name, Role]) until real copy is provided."
     },
     {
       "id": "COPY-004",
@@ -248,7 +337,7 @@
         ".vue",
         ".svelte"
       ],
-      "why": "Invented social-proof numbers damage trust and are a hallmark of AI-generated mockups.",
+      "why": "Invented social-proof numbers damage trust and are a dead giveaway of AI-generated mockups.",
       "fix": "Use real, verified metrics or omit social-proof counters until real data exists."
     },
     {
@@ -265,15 +354,50 @@
         ".vue",
         ".svelte"
       ],
-      "why": "Every AI template uses the identical two-button hero cluster regardless of product model.",
-      "fix": "Write action-specific CTAs tied to the actual user flow (e.g., 'Install CLI', 'Read Docs', 'Book a 15-min Audit')."
+      "why": "Every AI template defaults to the exact same two-button hero cluster regardless of product model.",
+      "fix": "Write action-specific CTAs tied to the real user flow (e.g., 'Install CLI', 'Read Docs', 'Inspect Rules')."
+    },
+    {
+      "id": "COPY-006",
+      "category": "copy",
+      "severity": "warn",
+      "weight": 6,
+      "title": "Boilerplate AI Section Clich\u00e9 Heading",
+      "pattern": "<h[1-3][^>]*>\\s*(?:Why Choose Us\\??|Trusted by Industry Leaders|Ready to Transform Your|Supercharge Your Team|Everything You Need to Succeed)\\s*</h[1-3]>",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "Generic template headings waste prime real estate and say nothing specific about the product.",
+      "fix": "Write a specific, declarative heading that communicates an actual product benefit or mechanism."
+    },
+    {
+      "id": "COPY-007",
+      "category": "copy",
+      "severity": "warn",
+      "weight": 5,
+      "title": "Placeholder Lorem Ipsum Left in UI",
+      "pattern": "\\blorem ipsum dolor sit amet\\b",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte",
+        ".md"
+      ],
+      "why": "Lorem ipsum hides real copy length problems and ships broken visual hierarchy.",
+      "fix": "Use real product copy or concise bracketed content prompts ([2-sentence value prop])."
     },
     {
       "id": "LAYOUT-001",
       "category": "layout",
       "severity": "warn",
       "weight": 6,
-      "title": "Symmetric 3-Column Icon-Box Card Grid Clich\u00e9",
+      "title": "Symmetric 3-Column Icon-Box Card Grid Cliche",
       "pattern": "grid-cols-1\\s+md:grid-cols-3[\\s\\S]{0,400}(?:rounded-2xl|rounded-3xl)[\\s\\S]{0,300}(?:w-12\\s+h-12|h-12\\s+w-12)",
       "file_types": [
         ".html",
@@ -283,14 +407,14 @@
         ".svelte"
       ],
       "why": "Repeating identical 3-up icon-in-a-colored-square cards across sections creates monotonous AI rhythm.",
-      "fix": "Vary section structure: combine asymmetric editorial splits, numbered lists, interactive previews, or clean specification tables."
+      "fix": "Vary section structure: pair asymmetric editorial splits, numbered spec rows, or real UI previews."
     },
     {
       "id": "LAYOUT-002",
       "category": "layout",
       "severity": "warn",
       "weight": 5,
-      "title": "Center-Aligned Body Paragraphs",
+      "title": "Center-Aligned Long Body Paragraph",
       "pattern": "<p[^>]*class=[\\\"'][^\\\"']*text-center[^\\\"']*[\\\"'][^>]*>[^<]{140,}</p>",
       "file_types": [
         ".html",
@@ -299,8 +423,25 @@
         ".vue",
         ".svelte"
       ],
-      "why": "Centering long prose paragraphs creates ragged edges on both sides and hurts scannability.",
-      "fix": "Left-align body copy exceeding two lines and constrain measure to 55\u201370 characters (max-w-prose)."
+      "why": "Centering long prose paragraphs creates ragged edges on both sides and hurts readability.",
+      "fix": "Left-align body copy exceeding two lines and constrain measure to 55-70 characters (max-w-prose)."
+    },
+    {
+      "id": "LAYOUT-003",
+      "category": "layout",
+      "severity": "warn",
+      "weight": 5,
+      "title": "Unbounded Full-Width Body Prose Container",
+      "pattern": "<p[^>]*class=[\\\"'][^\\\"']*w-full[^\\\"']*[\\\"'][^>]*>[^<]{180,}</p>",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "Full-viewport-width lines make readers lose their place when scanning across wide monitors.",
+      "fix": "Constrain paragraph containers to max-w-prose or ~65ch."
     },
     {
       "id": "MOTION-001",
@@ -317,14 +458,14 @@
         ".svelte"
       ],
       "why": "Zooming static content cards on hover feels jittery and amateurish.",
-      "fix": "Reserve hover states for interactive elements and use subtle border-color or background shifts instead of scaling whole cards."
+      "fix": "Reserve hover states for interactive controls and use subtle border or background shifts."
     },
     {
       "id": "MOTION-002",
       "category": "motion",
       "severity": "warn",
       "weight": 6,
-      "title": "Infinite Bounce / Float Animations on Static UI",
+      "title": "Infinite Bounce / Spin Animations on Static UI",
       "pattern": "\\b(?:animate-bounce|animate-spin)\\b(?![^\\n]*(?:spinner|loading|loader))",
       "file_types": [
         ".html",
@@ -337,11 +478,26 @@
       "fix": "Remove perpetual motion from decorative elements and respect prefers-reduced-motion."
     },
     {
+      "id": "MOTION-003",
+      "category": "motion",
+      "severity": "warn",
+      "weight": 5,
+      "title": "Custom Keyframes Without Reduced-Motion Guard",
+      "pattern": "@keyframes\\s+[a-zA-Z0-9_-]+(?![\\s\\S]*prefers-reduced-motion)",
+      "file_types": [
+        ".css",
+        ".scss",
+        ".html"
+      ],
+      "why": "AI-generated CSS animations frequently omit prefers-reduced-motion accessibility guards.",
+      "fix": "Add a @media (prefers-reduced-motion: reduce) rule that disables or minimizes animations."
+    },
+    {
       "id": "A11Y-001",
       "category": "accessibility",
       "severity": "error",
       "weight": 8,
-      "title": "Low-Contrast Gray-on-Gray Placeholder Body Text",
+      "title": "Low-Contrast Gray-on-Light Body Text",
       "pattern": "text-(?:gray|slate|zinc)-(?:300|400)\\b(?=[^\\n]*bg-(?:white|gray-50|slate-50))",
       "file_types": [
         ".html",
@@ -351,7 +507,22 @@
         ".svelte"
       ],
       "why": "AI layouts frequently pair pale gray text on light surfaces, failing WCAG 4.5:1 contrast.",
-      "fix": "Use at least slate-600/neutral-600 (#525252 or darker) for secondary copy on light surfaces."
+      "fix": "Use slate-600/neutral-600 (#525252 or darker) for secondary copy on light surfaces."
+    },
+    {
+      "id": "A11Y-002",
+      "category": "accessibility",
+      "severity": "error",
+      "weight": 7,
+      "title": "Non-Semantic Clickable Div Instead of Button",
+      "pattern": "<div[^>]*\\bonClick\\s*=(?![^>]*role=[\\\"']button[\\\"'])",
+      "file_types": [
+        ".jsx",
+        ".tsx",
+        ".html"
+      ],
+      "why": "Clickable <div> elements without semantic roles break keyboard navigation and screen readers.",
+      "fix": "Use a native <button type=\"button\"> or <a href=\"...\"> element instead."
     }
   ]
 }

@@ -1,0 +1,20 @@
+/* Preset: Botanical Calm — Soft stone & deep forest restraint */
+:root {
+  --bg-canvas: #f6f5f0;
+  --bg-surface: #fcfcf9;
+  --bg-subtle: #ebeae2;
+  --ink-primary: #1c241e;
+  --ink-secondary: #435046;
+  --ink-muted: #5b695e;
+  --border-hairline: #dcdbd0;
+  --border-strong: #b7b8a8;
+  --accent: #215732;
+  --accent-hover: #184225;
+  --accent-ink: #ffffff;
+  --font-display: "Newsreader", Georgia, serif;
+  --font-sans: "Source Sans 3", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --measure: 65ch;
+}

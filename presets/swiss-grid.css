@@ -1,0 +1,20 @@
+/* Preset: Swiss Grid — Crisp modernist typography & signal cobalt */
+:root {
+  --bg-canvas: #f7f7f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #ecece8;
+  --ink-primary: #111111;
+  --ink-secondary: #3f3f46;
+  --ink-muted: #52525b;
+  --border-hairline: #d4d4d8;
+  --border-strong: #111111;
+  --accent: #0047ab;
+  --accent-hover: #003580;
+  --accent-ink: #ffffff;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --measure: 62ch;
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="unslop-design banner">
+  <rect width="1200" height="320" fill="#FAF9F6"/>
+  <rect x="24" y="24" width="1152" height="272" fill="none" stroke="#141413" stroke-width="1.5"/>
+  <line x1="24" y1="84" x2="1176" y2="84" stroke="#E4E1D9" stroke-width="1"/>
+  <text x="56" y="61" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" letter-spacing="2" fill="#66655F">ANTI-SLOP DESIGN SYSTEM &amp; CLI LINTER // V2.0</text>
+  <text x="1144" y="61" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#B84222">13 AI PLATFORMS</text>
+  <text x="56" y="176" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="700" fill="#141413">unslop-design</text>
+  <text x="56" y="222" font-family="system-ui, -apple-system, sans-serif" font-size="22" fill="#4A4945">Ship AI-assisted interfaces that look authored, not generated.</text>
+  <rect x="56" y="246" width="168" height="30" rx="3" fill="#141413"/>
+  <text x="140" y="266" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" fill="#FAF9F6">30 SLOP RULES</text>
+  <rect x="236" y="246" width="196" height="30" rx="3" fill="#B84222"/>
+  <text x="334" y="266" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" fill="#FFFFFF">ZERO DEPENDENCIES</text>
+  <rect x="444" y="246" width="184" height="30" rx="3" fill="#F2F0EB" stroke="#C8C4B8"/>
+  <text x="536" y="266" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" fill="#141413">5 CRAFT PRESETS</text>
+</svg>

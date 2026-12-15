@@ -1,0 +1,30 @@
+name: "Unslop Design Audit"
+description: "Scan frontend code for AI-slop UI design patterns and fail builds when thresholds are exceeded."
+inputs:
+  path:
+    description: "File or directory path to scan"
+    required: false
+    default: "."
+  strict:
+    description: "Fail the workflow if any error-level slop rule matches"
+    required: false
+    default: "true"
+  max-score:
+    description: "Maximum allowed Slop Score (0-100)"
+    required: false
+    default: "25"
+  format:
+    description: "Output format (text, json, markdown, html)"
+    required: false
+    default: "markdown"
+runs:
+  using: "composite"
+  steps:
+    - name: Run unslop scan
+      shell: bash
+      run: |
+        STRICT_FLAG=""
+        if [ "${{ inputs.strict }}" = "true" ]; then
+          STRICT_FLAG="--strict"
+        fi
+        python3 "${{ github.action_path }}/cli/unslop.py" scan "${{ inputs.path }}"           --format "${{ inputs.format }}"           --max-score "${{ inputs.max-score }}"           $STRICT_FLAG

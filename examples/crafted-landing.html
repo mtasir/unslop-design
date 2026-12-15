@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Unslop — Static Design Linter for AI-Assisted UI</title>
-  <link rel="stylesheet" href="../core/DESIGN_TOKENS_STARTER.css" />
+  <link rel="stylesheet" href="../presets/editorial-paper.css" />
   <style>
     body {
       margin: 0;
@@ -48,7 +48,6 @@
       border-radius: var(--radius-sm);
       text-decoration: none;
       font-weight: 600;
-      transition: background var(--duration-fast) var(--ease-standard);
     }
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-secondary {
@@ -81,8 +80,8 @@
     <div class="eyebrow">Design Quality Gate</div>
     <h1>Ship interfaces that look authored, not generated.</h1>
     <p class="lead">
-      Unslop pairs a single anti-slop rulebook with native adapters for Gemini, Antigravity,
-      ChatGPT, Codex, Claude, Claude Code, and OpenCode, plus a zero-dependency CLI scanner.
+      Unslop pairs a single anti-slop rulebook with native adapters for 13 AI assistants,
+      5 curated design token presets, and a zero-dependency CLI scanner.
     </p>
     <div class="actions">
       <a class="btn-primary" href="#install">Install CLI</a>
@@ -92,15 +91,15 @@
     <section class="spec-list" aria-label="Core capabilities">
       <div class="spec-row">
         <div class="spec-key">01 / Rules</div>
-        <div>20 machine-readable checks covering gradients, typography, layout rhythm, copy clichés, and contrast.</div>
+        <div>30 machine-readable checks covering gradients, typography, layout rhythm, copy cliches, motion, and contrast.</div>
       </div>
       <div class="spec-row">
         <div class="spec-key">02 / Adapters</div>
-        <div>One command installs native instruction files for every major AI coding and design assistant.</div>
+        <div>One command installs native instruction files for Gemini, Antigravity, ChatGPT, Codex, Claude, OpenCode, and more.</div>
       </div>
       <div class="spec-row">
-        <div class="spec-key">03 / CI Gate</div>
-        <div>Run in GitHub Actions with strict mode to block synthetic UI tropes before merge.</div>
+        <div class="spec-key">03 / Reports</div>
+        <div>Export text, JSON, Markdown, or interactive HTML audit reports locally or in GitHub Actions.</div>
       </div>
     </section>
   </main>

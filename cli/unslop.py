@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
-"""unslop: Detect AI-slop UI design patterns and install cross-AI agent rules."""
+"""unslop v2.0: Detect AI-slop UI design patterns, generate reports, sync & install cross-AI rules."""
 
 from __future__ import annotations
 
 import argparse
+import fnmatch
+import html
 import json
 import os
 import re
 import shutil
 import sys
+from collections import Counter
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable
 
+__version__ = "2.0.0"
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RULES_PATH = REPO_ROOT / "core" / "rules.json"
-ADAPTERS_DIR = REPO_ROOT / "adapters"
+SYSTEM_PROMPT_PATH = REPO_ROOT / "core" / "SYSTEM_PROMPT.md"
+PRESETS_DIR = REPO_ROOT / "presets"
 
 IGNORED_DIRS = {
     ".git",
@@ -70,7 +76,24 @@ PLATFORM_TARGETS = {
     "copilot": [
         ("adapters/copilot/.github/copilot-instructions.md", ".github/copilot-instructions.md"),
     ],
+    "cline": [
+        ("adapters/cline/.clinerules", ".clinerules"),
+    ],
+    "aider": [
+        ("adapters/aider/CONVENTIONS.md", "CONVENTIONS.md"),
+    ],
+    "zed": [
+        ("adapters/zed/.rules", ".rules"),
+    ],
 }
+
+PRESET_NAMES = [
+    "editorial-paper",
+    "swiss-grid",
+    "studio-dark",
+    "botanical-calm",
+    "industrial-mono",
+]
 
 
 @dataclass
@@ -86,30 +109,104 @@ class Finding:
     fix: str
 
 
-def load_rules(rules_path: Path = RULES_PATH) -> list[dict]:
+def load_config(cwd: Path) -> dict:
+    cfg_path = cwd / ".unsloprc.json"
+    if not cfg_path.exists():
+        return {"disabled_rules": [], "severity_overrides": {}, "ignore_paths": []}
+    try:
+        raw = json.loads(cfg_path.read_text(encoding="utf-8"))
+        return {
+            "disabled_rules": list(raw.get("disabled_rules", [])),
+            "severity_overrides": dict(raw.get("severity_overrides", {})),
+            "ignore_paths": list(raw.get("ignore_paths", [])),
+        }
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"Warning: could not parse {cfg_path}: {exc}", file=sys.stderr)
+        return {"disabled_rules": [], "severity_overrides": {}, "ignore_paths": []}
+
+
+def load_ignore_patterns(cwd: Path, config: dict) -> list[str]:
+    patterns = list(config.get("ignore_paths", []))
+    ignore_file = cwd / ".unslopignore"
+    if ignore_file.exists():
+        for line in ignore_file.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if stripped and not stripped.startswith("#"):
+                patterns.append(stripped)
+    return patterns
+
+
+def is_ignored_path(path: Path, ignore_patterns: list[str]) -> bool:
+    posix = path.as_posix()
+    for pat in ignore_patterns:
+        if fnmatch.fnmatch(posix, pat) or fnmatch.fnmatch(path.name, pat):
+            return True
+    return False
+
+
+def load_rules(rules_path: Path = RULES_PATH, config: dict | None = None) -> list[dict]:
     data = json.loads(rules_path.read_text(encoding="utf-8"))
-    return data["rules"]
+    rules = data["rules"]
+    if not config:
+        return rules
+    disabled = set(config.get("disabled_rules", []))
+    overrides = config.get("severity_overrides", {})
+    filtered: list[dict] = []
+    for r in rules:
+        if r["id"] in disabled:
+            continue
+        item = dict(r)
+        if r["id"] in overrides and overrides[r["id"]] in ("error", "warn"):
+            item["severity"] = overrides[r["id"]]
+        filtered.append(item)
+    return filtered
 
 
-def iter_target_files(paths: Iterable[Path], allowed_exts: set[str]) -> list[Path]:
+def iter_target_files(paths: Iterable[Path], allowed_exts: set[str], ignore_patterns: list[str]) -> list[Path]:
     collected: list[Path] = []
     for raw in paths:
         if raw.is_file():
-            if raw.suffix.lower() in allowed_exts:
+            if raw.suffix.lower() in allowed_exts and not is_ignored_path(raw, ignore_patterns):
                 collected.append(raw)
         elif raw.is_dir():
             for root, dirs, files in os.walk(raw):
                 dirs[:] = sorted(d for d in dirs if d not in IGNORED_DIRS)
                 for fname in sorted(files):
                     fpath = Path(root) / fname
-                    if fpath.suffix.lower() in allowed_exts:
+                    if fpath.suffix.lower() in allowed_exts and not is_ignored_path(fpath, ignore_patterns):
                         collected.append(fpath)
     return collected
 
 
-def scan_paths(paths: list[Path], rules: list[dict]) -> tuple[list[Finding], int, int]:
+def is_line_suppressed(lines: list[str], line_no: int, rule_id: str) -> bool:
+    idx = line_no - 1
+    current = lines[idx] if 0 <= idx < len(lines) else ""
+    prev = lines[idx - 1] if idx - 1 >= 0 else ""
+    for candidate, marker in ((current, "unslop-ignore"), (prev, "unslop-ignore-next-line")):
+        if marker in candidate:
+            # Check if specific rule IDs are listed after the marker
+            after = candidate.split(marker, 1)[1]
+            # Strip closing comment syntax
+            after = re.sub(r"(-->|\*/).*$", "", after).strip()
+            if not after or after.startswith(":"):
+                specific = [tok.strip(" ,:") for tok in after.split() if re.match(r"^[A-Z]+-\d+$", tok.strip(" ,:"))]
+                if not specific or rule_id in specific:
+                    return True
+            else:
+                specific = [tok.strip(" ,:") for tok in after.split() if re.match(r"^[A-Z]+-\d+$", tok.strip(" ,:"))]
+                if not specific or rule_id in specific:
+                    return True
+    return False
+
+
+def scan_paths(
+    paths: list[Path],
+    rules: list[dict],
+    ignore_patterns: list[str] | None = None,
+) -> tuple[list[Finding], int, int]:
+    ignore_patterns = ignore_patterns or []
     allowed_exts = {ext.lower() for r in rules for ext in r["file_types"]}
-    files = iter_target_files(paths, allowed_exts)
+    files = iter_target_files(paths, allowed_exts, ignore_patterns)
     compiled = [
         (r, re.compile(r["pattern"], re.IGNORECASE | re.MULTILINE))
         for r in rules
@@ -121,12 +218,17 @@ def scan_paths(paths: list[Path], rules: list[dict]) -> tuple[list[Finding], int
             text = fpath.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
+        if "unslop-ignore-file" in text[:300]:
+            continue
+        lines = text.splitlines()
         ext = fpath.suffix.lower()
         for rule, regex in compiled:
             if ext not in rule["file_types"]:
                 continue
             for match in regex.finditer(text):
                 line_no = text.count("\n", 0, match.start()) + 1
+                if is_line_suppressed(lines, line_no, rule["id"]):
+                    continue
                 raw_snippet = match.group(0).replace("\n", " ").strip()
                 snippet = (raw_snippet[:97] + "...") if len(raw_snippet) > 100 else raw_snippet
                 findings.append(
@@ -143,78 +245,297 @@ def scan_paths(paths: list[Path], rules: list[dict]) -> tuple[list[Finding], int
                     )
                 )
 
-    raw_score = sum(f.weight for f in findings)
-    slop_score = min(100, raw_score)
+    slop_score = min(100, sum(f.weight for f in findings))
     return findings, slop_score, len(files)
+
+
+def grade_for_score(slop_score: int) -> str:
+    if slop_score == 0:
+        return "CRAFT"
+    if slop_score <= 15:
+        return "CLEAN"
+    if slop_score <= 40:
+        return "NEEDS POLISH"
+    return "HIGH SLOP"
 
 
 def format_text(findings: list[Finding], slop_score: int, file_count: int) -> str:
     errors = sum(1 for f in findings if f.severity == "error")
     warns = sum(1 for f in findings if f.severity == "warn")
-    grade = (
-        "CRAFT" if slop_score == 0 else
-        "CLEAN" if slop_score <= 15 else
-        "NEEDS POLISH" if slop_score <= 40 else
-        "HIGH SLOP"
-    )
     lines = [
-        f"unslop scan summary: {file_count} file(s) scanned | Slop Score: {slop_score}/100 ({grade})",
+        f"unslop v{__version__} scan: {file_count} file(s) | Slop Score: {slop_score}/100 ({grade_for_score(slop_score)})",
         f"Findings: {errors} error(s), {warns} warning(s)",
     ]
     if findings:
         lines.append("")
         for f in findings:
             lines.append(f"[{f.severity.upper()}] {f.rule_id} ({f.category}) {f.file}:{f.line}")
-            lines.append(f"  Issue:   {f.title}")
-            lines.append(f"  Match:   {f.snippet}")
-            lines.append(f"  Fix:     {f.fix}")
+            lines.append(f"  Issue: {f.title}")
+            lines.append(f"  Match: {f.snippet}")
+            lines.append(f"  Fix:   {f.fix}")
     return "\n".join(lines)
 
 
 def format_markdown(findings: list[Finding], slop_score: int, file_count: int) -> str:
+    errors = sum(1 for f in findings if f.severity == "error")
+    warns = sum(1 for f in findings if f.severity == "warn")
     lines = [
-        f"## Unslop Audit Report",
-        f"",
+        "## Unslop Design Audit Report",
+        "",
         f"- **Files scanned:** {file_count}",
-        f"- **Slop Score:** {slop_score}/100",
-        f"- **Findings:** {len(findings)}",
-        f"",
+        f"- **Slop Score:** `{slop_score}/100` ({grade_for_score(slop_score)})",
+        f"- **Findings:** {errors} error(s), {warns} warning(s)",
+        "",
     ]
     if not findings:
         lines.append("No AI-slop patterns detected.")
         return "\n".join(lines)
 
-    lines.append("| Severity | Rule | Location | Issue | Fix |")
+    lines.append("| Severity | Rule | Location | Issue | Recommended Fix |")
     lines.append("| :--- | :--- | :--- | :--- | :--- |")
     for f in findings:
-        loc = f"`{f.file}:{f.line}`"
-        lines.append(f"| {f.severity} | `{f.rule_id}` | {loc} | {f.title} | {f.fix} |")
+        lines.append(f"| `{f.severity.upper()}` | `{f.rule_id}` | `{f.file}:{f.line}` | {f.title} | {f.fix} |")
     return "\n".join(lines)
 
 
+def format_html(findings: list[Finding], slop_score: int, file_count: int) -> str:
+    errors = sum(1 for f in findings if f.severity == "error")
+    warns = sum(1 for f in findings if f.severity == "warn")
+    grade = grade_for_score(slop_score)
+    cat_counts = Counter(f.category for f in findings)
+    max_cat = max(cat_counts.values(), default=1)
+
+    cat_rows = "".join(
+        f'<div class="cat-row"><span class="cat-name">{html.escape(cat)}</span>'
+        f'<div class="cat-bar-track"><div class="cat-bar-fill" style="width:{int((cnt / max_cat) * 100)}%"></div></div>'
+        f'<span class="cat-val">{cnt}</span></div>'
+        for cat, cnt in sorted(cat_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    ) or '<p class="muted">Zero slop categories triggered.</p>'
+
+    rows_html = "".join(
+        f'<tr data-sev="{html.escape(f.severity)}" data-cat="{html.escape(f.category)}">'
+        f'<td><span class="badge badge-{html.escape(f.severity)}">{html.escape(f.severity.upper())}</span></td>'
+        f'<td><code>{html.escape(f.rule_id)}</code></td>'
+        f'<td><code>{html.escape(f.file)}:{f.line}</code></td>'
+        f'<td><strong>{html.escape(f.title)}</strong><div class="snippet"><code>{html.escape(f.snippet)}</code></div></td>'
+        f'<td>{html.escape(f.fix)}</td>'
+        f"</tr>"
+        for f in findings
+    )
+    table_section = (
+        f"""<table><thead><tr><th>Severity</th><th>Rule</th><th>Location</th><th>Issue &amp; Match</th><th>Recommended Fix</th></tr></thead><tbody>{rows_html}</tbody></table>"""
+        if findings
+        else '<p class="clean-pass">No AI-slop patterns detected across the scanned files.</p>'
+    )
+
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Unslop Design Audit Report</title>
+  <style>
+    :root {{
+      --bg: #faf9f6; --surface: #ffffff; --subtle: #f2f0eb;
+      --ink: #141413; --muted: #5e5d58; --border: #e4e1d9;
+      --accent: #b84222; --ok: #215732; --warn: #9a5b13;
+    }}
+    * {{ box-sizing: border-box; }}
+    body {{ margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, sans-serif; line-height: 1.5; }}
+    main {{ max-width: 1120px; margin: 0 auto; padding: 3rem 1.5rem 4rem; }}
+    .eyebrow {{ font-family: ui-monospace, monospace; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }}
+    h1 {{ font-family: Georgia, serif; font-size: 2.4rem; margin: 0.4rem 0 1.5rem; font-weight: 700; }}
+    .metrics {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }}
+    .metric {{ background: var(--surface); border: 1px solid var(--border); padding: 1.1rem 1.25rem; border-radius: 6px; }}
+    .metric-label {{ font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }}
+    .metric-val {{ font-size: 1.9rem; font-weight: 700; margin-top: 0.25rem; font-family: ui-monospace, monospace; }}
+    .panel {{ background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }}
+    .cat-row {{ display: grid; grid-template-columns: 120px 1fr 40px; align-items: center; gap: 0.75rem; margin: 0.5rem 0; }}
+    .cat-name {{ font-family: ui-monospace, monospace; font-size: 0.85rem; }}
+    .cat-bar-track {{ height: 8px; background: var(--subtle); border-radius: 2px; overflow: hidden; }}
+    .cat-bar-fill {{ height: 100%; background: var(--accent); }}
+    .cat-val {{ text-align: right; font-family: ui-monospace, monospace; font-size: 0.85rem; color: var(--muted); }}
+    .filters {{ display: flex; gap: 0.5rem; margin-bottom: 1rem; }}
+    .filter-btn {{ border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 0.4rem 0.8rem; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }}
+    .filter-btn.active {{ background: var(--ink); color: var(--bg); border-color: var(--ink); }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 0.9rem; }}
+    th, td {{ text-align: left; padding: 0.75rem 0.65rem; border-bottom: 1px solid var(--border); vertical-align: top; }}
+    th {{ font-family: ui-monospace, monospace; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }}
+    .badge {{ display: inline-block; padding: 0.15rem 0.45rem; border-radius: 3px; font-family: ui-monospace, monospace; font-size: 0.72rem; font-weight: 700; }}
+    .badge-error {{ background: #fbeae5; color: var(--accent); }}
+    .badge-warn {{ background: #f8f0dc; color: var(--warn); }}
+    .snippet {{ margin-top: 0.35rem; font-size: 0.8rem; color: var(--muted); word-break: break-word; }}
+    .clean-pass {{ color: var(--ok); font-weight: 600; }}
+    .muted {{ color: var(--muted); }}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">unslop-design v{__version__} // static ui audit</div>
+    <h1>AI-Slop Design Audit Report</h1>
+    <section class="metrics">
+      <div class="metric"><div class="metric-label">Slop Score</div><div class="metric-val">{slop_score}/100</div></div>
+      <div class="metric"><div class="metric-label">Grade</div><div class="metric-val">{html.escape(grade)}</div></div>
+      <div class="metric"><div class="metric-label">Files Scanned</div><div class="metric-val">{file_count}</div></div>
+      <div class="metric"><div class="metric-label">Errors / Warnings</div><div class="metric-val">{errors} / {warns}</div></div>
+    </section>
+    <section class="panel">
+      <div class="eyebrow">Category Breakdown</div>
+      {cat_rows}
+    </section>
+    <section class="panel">
+      <div class="filters">
+        <button class="filter-btn active" type="button" onclick="filterRows('all', this)">All ({len(findings)})</button>
+        <button class="filter-btn" type="button" onclick="filterRows('error', this)">Errors ({errors})</button>
+        <button class="filter-btn" type="button" onclick="filterRows('warn', this)">Warnings ({warns})</button>
+      </div>
+      {table_section}
+    </section>
+  </main>
+  <script>
+    function filterRows(sev, btn) {{
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('tbody tr').forEach(tr => {{
+        tr.style.display = (sev === 'all' || tr.dataset.sev === sev) ? '' : 'none';
+      }});
+    }}
+  </script>
+</body>
+</html>
+"""
+
+
+def render_synced_adapters(core_body: str) -> dict[str, str]:
+    """Return canonical content for all auto-synced adapter files derived from core/SYSTEM_PROMPT.md."""
+    body = core_body.strip()
+    return {
+        "adapters/gemini/GEMINI.md": f"<!-- Adapter: Google Gemini CLI (place in project root as GEMINI.md) -->\n{body}\n",
+        "adapters/gemini/gem-instructions.md": (
+            "# Gemini Gem / AI Studio System Instructions — Unslop Design\n\n"
+            "Paste the instructions below into a custom **Gemini Gem** or **Google AI Studio** System Instruction field.\n\n"
+            f"{body}\n"
+        ),
+        "adapters/antigravity/.agent/rules/unslop-design.md": (
+            "---\n"
+            "trigger: always_on\n"
+            "description: Enforce human-crafted UI design and block AI-slop visual, layout, and copy patterns.\n"
+            "---\n\n"
+            f"{body}\n"
+        ),
+        "adapters/antigravity/.agent/skills/unslop-design/SKILL.md": (
+            "---\n"
+            "name: unslop-design\n"
+            "description: Remove AI-slop design patterns (purple gradients, neon orbs, glassmorphism bloat, generic copy) and enforce intentional UI craft.\n"
+            "---\n\n"
+            f"{body}\n"
+        ),
+        "adapters/chatgpt/gpt-system-prompt.md": (
+            "# ChatGPT Custom GPT / Project Instructions — Unslop Design\n\n"
+            "Paste into your **ChatGPT Project Instructions** or **Custom GPT Instructions**:\n\n"
+            f"{body}\n"
+        ),
+        "adapters/codex/AGENTS.md": (
+            "<!-- Adapter: OpenAI Codex CLI (place in repository root as AGENTS.md) -->\n"
+            f"{body}\n\n"
+            "## Codex Execution Workflow\n"
+            "- Before editing frontend files, run `python3 cli/unslop.py scan <dir>` if available.\n"
+            "- After UI edits, re-run `python3 cli/unslop.py scan <dir> --strict` and resolve all `error` findings.\n"
+        ),
+        "adapters/claude/project-instructions.md": (
+            "# Claude Project Instructions — Unslop Design\n\n"
+            "Paste into **Claude Project -> Project Instructions**:\n\n"
+            f"{body}\n"
+        ),
+        "adapters/claude/skill/SKILL.md": (
+            "---\n"
+            "name: unslop-design\n"
+            "description: Enforce human-crafted, non-generic UI design and strip AI-slop visual, layout, and copy patterns from frontend projects.\n"
+            "---\n\n"
+            f"{body}\n"
+        ),
+        "adapters/claude-code/CLAUDE.md": (
+            "<!-- Adapter: Claude Code (place in repository root as CLAUDE.md) -->\n"
+            f"{body}\n\n"
+            "## Claude Code Verification\n"
+            "- Run `python3 cli/unslop.py scan <target> --strict` after UI edits when the CLI is present.\n"
+            "- Use `/unslop <path>` to perform a structured anti-slop refactor pass.\n"
+        ),
+        "adapters/claude-code/.claude/skills/unslop-design/SKILL.md": (
+            "---\n"
+            "name: unslop-design\n"
+            "description: Remove AI-slop design cliches from HTML, CSS, Tailwind, React, Vue, and Svelte codebases.\n"
+            "---\n\n"
+            f"{body}\n"
+        ),
+        "adapters/opencode/AGENTS.md": f"<!-- Adapter: OpenCode (place in repository root as AGENTS.md) -->\n{body}\n",
+        "adapters/opencode/.opencode/agent/design-auditor.md": (
+            "---\n"
+            "description: Specialized UI design auditor that detects and removes AI-slop aesthetics from frontend codebases.\n"
+            "mode: subagent\n"
+            "---\n\n"
+            f"{body}\n\n"
+            "## Audit Protocol\n"
+            "1. Scan target files with `python3 cli/unslop.py scan <path> --format json` if available.\n"
+            "2. Refactor offending templates, styles, and copy while keeping layout responsive and WCAG AA compliant.\n"
+            "3. Verify zero `error`-level slop rules remain.\n"
+        ),
+        "adapters/cursor/.cursor/rules/unslop-design.mdc": (
+            "---\n"
+            "description: Prevent and remove AI-slop UI design patterns in frontend code\n"
+            'globs: ["**/*.html", "**/*.css", "**/*.scss", "**/*.jsx", "**/*.tsx", "**/*.vue", "**/*.svelte"]\n'
+            "alwaysApply: true\n"
+            "---\n\n"
+            f"{body}\n"
+        ),
+        "adapters/windsurf/.windsurfrules": f"# Windsurf Rules — Unslop Design\n\n{body}\n",
+        "adapters/copilot/.github/copilot-instructions.md": f"# GitHub Copilot Instructions — Unslop Design\n\n{body}\n",
+        "adapters/cline/.clinerules": f"# Cline / Roo Code Rules — Unslop Design\n\n{body}\n",
+        "adapters/aider/CONVENTIONS.md": f"# Aider Conventions — Unslop Design\n\n{body}\n",
+        "adapters/zed/.rules": f"# Zed Assistant Rules — Unslop Design\n\n{body}\n",
+        "adapters/universal/AGENTS.md": f"<!-- Universal AGENTS.md compatible with Codex, OpenCode, Aider, Zed, and multi-agent setups -->\n{body}\n",
+    }
+
+
 def cmd_scan(args: argparse.Namespace) -> int:
-    rules = load_rules()
+    cwd = Path.cwd()
+    config = load_config(cwd)
+    ignore_patterns = load_ignore_patterns(cwd, config)
+    rules = load_rules(RULES_PATH, config)
+
     targets = [Path(p) for p in args.paths]
     missing = [str(p) for p in targets if not p.exists()]
     if missing:
         print(f"Error: path(s) not found: {', '.join(missing)}", file=sys.stderr)
         return 2
 
-    findings, slop_score, file_count = scan_paths(targets, rules)
+    findings, slop_score, file_count = scan_paths(targets, rules, ignore_patterns)
 
     if args.format == "json":
         payload = {
+            "version": __version__,
             "files_scanned": file_count,
             "slop_score": slop_score,
+            "grade": grade_for_score(slop_score),
             "errors": sum(1 for f in findings if f.severity == "error"),
             "warnings": sum(1 for f in findings if f.severity == "warn"),
             "findings": [asdict(f) for f in findings],
         }
-        print(json.dumps(payload, indent=2))
+        output = json.dumps(payload, indent=2)
     elif args.format == "markdown":
-        print(format_markdown(findings, slop_score, file_count))
+        output = format_markdown(findings, slop_score, file_count)
+    elif args.format == "html":
+        output = format_html(findings, slop_score, file_count)
     else:
-        print(format_text(findings, slop_score, file_count))
+        output = format_text(findings, slop_score, file_count)
+
+    if args.output:
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(output, encoding="utf-8")
+        print(f"Wrote {args.format} audit report to {out_path}")
+    else:
+        print(output)
 
     if args.strict and any(f.severity == "error" for f in findings):
         return 1
@@ -240,7 +561,13 @@ def cmd_install(args: argparse.Namespace) -> int:
             shutil.copy2(src, dst)
             copied.append(str(dst))
 
-    if args.with_tokens:
+    if args.preset:
+        preset_src = PRESETS_DIR / f"{args.preset}.css"
+        preset_dst = dest / "styles" / f"unslop-{args.preset}.css"
+        preset_dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(preset_src, preset_dst)
+        copied.append(str(preset_dst))
+    elif args.with_tokens:
         tok_dst = dest / "styles" / "unslop-tokens.css"
         tok_dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO_ROOT / "core" / "DESIGN_TOKENS_STARTER.css", tok_dst)
@@ -252,6 +579,63 @@ def cmd_install(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sync(args: argparse.Namespace) -> int:
+    core_body = SYSTEM_PROMPT_PATH.read_text(encoding="utf-8")
+    expected_map = render_synced_adapters(core_body)
+    drifted: list[str] = []
+
+    for rel_path, expected in expected_map.items():
+        target = REPO_ROOT / rel_path
+        current = target.read_text(encoding="utf-8") if target.exists() else None
+        if current != expected:
+            drifted.append(rel_path)
+            if not args.check:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(expected, encoding="utf-8")
+
+    if args.check:
+        if drifted:
+            print("Adapter drift detected! Run `python3 cli/unslop.py sync` to update:", file=sys.stderr)
+            for item in drifted:
+                print(f"  - {item}", file=sys.stderr)
+            return 1
+        print(f"All {len(expected_map)} adapters are in sync with core/SYSTEM_PROMPT.md.")
+        return 0
+
+    print(f"Synced {len(drifted)} updated adapter(s) out of {len(expected_map)} total.")
+    return 0
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    dest = Path(args.dest).resolve()
+    dest.mkdir(parents=True, exist_ok=True)
+    rc_path = dest / ".unsloprc.json"
+    ignore_path = dest / ".unslopignore"
+
+    if not rc_path.exists() or args.force:
+        rc_path.write_text(
+            json.dumps(
+                {
+                    "disabled_rules": [],
+                    "severity_overrides": {},
+                    "ignore_paths": ["dist/*", "build/*", "vendor/*"],
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        print(f"Created {rc_path}")
+
+    if not ignore_path.exists() or args.force:
+        ignore_path.write_text(
+            "# Paths ignored by unslop scan\nnode_modules/*\ndist/*\nbuild/*\n*.min.css\n*.min.js\n",
+            encoding="utf-8",
+        )
+        print(f"Created {ignore_path}")
+    return 0
+
+
 def cmd_list_rules(_args: argparse.Namespace) -> int:
     rules = load_rules()
     for r in rules:
@@ -259,34 +643,52 @@ def cmd_list_rules(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_list_presets(_args: argparse.Namespace) -> int:
+    for name in PRESET_NAMES:
+        first_line = (PRESETS_DIR / f"{name}.css").read_text(encoding="utf-8").splitlines()[0]
+        desc = first_line.strip("/* ")
+        print(f"{name:<18} {desc}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="unslop",
-        description="Remove AI-slop design patterns and install anti-slop rules across AI coding & design tools.",
+        description="Remove AI-slop design patterns and install anti-slop rules across 13 AI coding & design tools.",
     )
+    parser.add_argument("--version", action="version", version=f"unslop {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_scan = sub.add_parser("scan", help="Scan files or directories for AI-slop design patterns.")
     p_scan.add_argument("paths", nargs="+", help="Files or directories to scan.")
-    p_scan.add_argument("--format", choices=["text", "json", "markdown"], default="text")
+    p_scan.add_argument("--format", choices=["text", "json", "markdown", "html"], default="text")
+    p_scan.add_argument("--output", "-o", default=None, help="Write report to a file instead of stdout.")
     p_scan.add_argument("--strict", action="store_true", help="Exit with code 1 if any error-level finding is detected.")
     p_scan.add_argument("--max-score", type=int, default=None, help="Exit with code 1 if slop score exceeds threshold.")
     p_scan.set_defaults(func=cmd_scan)
 
     p_install = sub.add_parser("install", help="Install anti-slop rules for a specific AI tool into your project.")
-    p_install.add_argument(
-        "--target",
-        required=True,
-        choices=["all", *PLATFORM_TARGETS.keys()],
-        help="Target AI tool or 'all'.",
-    )
-    p_install.add_argument("--dest", default=".", help="Destination project directory (default: current directory).")
+    p_install.add_argument("--target", required=True, choices=["all", *PLATFORM_TARGETS.keys()])
+    p_install.add_argument("--dest", default=".", help="Destination project directory.")
     p_install.add_argument("--force", action="store_true", help="Overwrite existing files.")
-    p_install.add_argument("--with-tokens", action="store_true", help="Also copy starter CSS design tokens.")
+    p_install.add_argument("--with-tokens", action="store_true", help="Copy starter CSS design tokens.")
+    p_install.add_argument("--preset", choices=PRESET_NAMES, default=None, help="Copy a curated non-slop CSS preset.")
     p_install.set_defaults(func=cmd_install)
 
-    p_rules = sub.add_parser("list-rules", help="List all active anti-slop detection rules.")
+    p_sync = sub.add_parser("sync", help="Regenerate or verify all platform adapters from core/SYSTEM_PROMPT.md.")
+    p_sync.add_argument("--check", action="store_true", help="Check for adapter drift without modifying files.")
+    p_sync.set_defaults(func=cmd_sync)
+
+    p_init = sub.add_parser("init", help="Create .unsloprc.json and .unslopignore in a project.")
+    p_init.add_argument("--dest", default=".", help="Project directory.")
+    p_init.add_argument("--force", action="store_true", help="Overwrite existing config files.")
+    p_init.set_defaults(func=cmd_init)
+
+    p_rules = sub.add_parser("list-rules", help="List all 30 active anti-slop detection rules.")
     p_rules.set_defaults(func=cmd_list_rules)
+
+    p_presets = sub.add_parser("list-presets", help="List curated non-slop CSS design token presets.")
+    p_presets.set_defaults(func=cmd_list_presets)
 
     return parser
 

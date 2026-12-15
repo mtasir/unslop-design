@@ -1,0 +1,20 @@
+/* Preset: Studio Dark — Calibrated graphite dark mode without neon slop */
+:root {
+  --bg-canvas: #111214;
+  --bg-surface: #181a1f;
+  --bg-subtle: #20232a;
+  --ink-primary: #f2f1ed;
+  --ink-secondary: #b7b5ad;
+  --ink-muted: #8e8c84;
+  --border-hairline: #2a2d35;
+  --border-strong: #3e424d;
+  --accent: #d98a54;
+  --accent-hover: #e59c6a;
+  --accent-ink: #111214;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --measure: 64ch;
+}
