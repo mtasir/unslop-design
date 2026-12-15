@@ -93,7 +93,7 @@ Inline suppression in HTML/CSS/JSX:
 
 ```yaml
 - name: Audit UI for AI slop
-  uses: YOUR-USERNAME/unslop-design@main
+  uses: mtasir/unslop-design@main
   with:
     path: src
     strict: "true"
