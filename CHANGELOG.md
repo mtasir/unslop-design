@@ -1,13 +1,15 @@
 # Changelog
 
+## v3.0.0
+- Added **Auto-Fix Engine** (`unslop fix` with `--dry-run` diff preview and `--write`).
+- Added **Interactive Browser Playground** (`playground/index.html`) + GitHub Pages deployment workflow (`.github/workflows/pages.yml`).
+- Added **Token Exporter** (`unslop export-tokens`) for CSS custom properties, **Tailwind CSS v4 `@theme`**, **shadcn/ui**, and JSON.
+- Added **3 new curated presets** (`warm-brutalist`, `nordic-slate`, `tokyo-ink`) — 8 presets total.
+- Added **WCAG 2.1 Contrast Checker** (`unslop contrast #fg #bg`) and **Pre-Flight Design Brief Generator** (`unslop brief --domain <type>`).
+- Expanded detection engine from 30 to **35 anti-slop rules**.
+
 ## v2.0.0
-- Expanded detection engine from 20 to **30 anti-slop rules** across 7 categories.
-- Added **3 new platform adapters** (Cline/Roo Code, Aider, Zed) for **13 total AI tools**.
-- Added **5 curated non-slop CSS design token presets** (`editorial-paper`, `swiss-grid`, `studio-dark`, `botanical-calm`, `industrial-mono`).
-- Added `--format html` interactive audit report generator and `--output` flag.
-- Added `unslop sync` / `unslop sync --check` to prevent adapter drift.
-- Added `unslop init`, `.unsloprc.json`, `.unslopignore`, and inline `unslop-ignore` suppression comments.
-- Added reusable GitHub Action (`action.yml`), `.pre-commit-hooks.yaml`, and editorial SVG repo banner (`assets/banner.svg`).
+- Expanded to 30 rules, 13 AI platforms, 5 CSS presets, HTML reports, `unslop sync`, inline suppressions, and Composite GitHub Action.
 
 ## v1.0.0
-- Initial release with 20 anti-slop rules, 10 AI platform adapters, CLI scanner, examples, and CI workflow.
+- Initial release with 20 anti-slop rules, 10 AI platform adapters, CLI scanner, and CI workflow.

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""unslop v2.0: Detect AI-slop UI design patterns, generate reports, sync & install cross-AI rules."""
+"""unslop v3.0: Anti-AI-slop linter, auto-fixer, token exporter, contrast checker & cross-AI installer."""
 
 from __future__ import annotations
 
 import argparse
+import difflib
 import fnmatch
 import html
 import json
@@ -16,12 +17,13 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable
 
-__version__ = "2.0.0"
+__version__ = "3.0.0"
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RULES_PATH = REPO_ROOT / "core" / "rules.json"
 SYSTEM_PROMPT_PATH = REPO_ROOT / "core" / "SYSTEM_PROMPT.md"
 PRESETS_DIR = REPO_ROOT / "presets"
+PRESETS_JSON_PATH = REPO_ROOT / "presets" / "presets.json"
 
 IGNORED_DIRS = {
     ".git",
@@ -87,12 +89,47 @@ PLATFORM_TARGETS = {
     ],
 }
 
-PRESET_NAMES = [
-    "editorial-paper",
-    "swiss-grid",
-    "studio-dark",
-    "botanical-calm",
-    "industrial-mono",
+DESIGN_BRIEFS = {
+    "saas": {
+        "preset": "nordic-slate",
+        "reference": "Calm architectural B2B software (Linear/Stripe restraint, zero neon)",
+        "layout": "Left-aligned hero with real product screenshot, 2-column capability matrix, transparent pricing table without fake 'Most Popular' hype.",
+    },
+    "editorial": {
+        "preset": "editorial-paper",
+        "reference": "Independent print magazine and long-form journalism",
+        "layout": "Masthead rule, serif display headline (max 18ch), 64ch reading measure, numbered specification rows separated by 1px hairlines.",
+    },
+    "dashboard": {
+        "preset": "industrial-mono",
+        "reference": "Precision hardware telemetry and high-density engineering console",
+        "layout": "Fixed 220px sidebar, tabular-nums KPI strip with hairline borders, clean chart canvas, zero glassmorphism or hover-scale jitter.",
+    },
+    "portfolio": {
+        "preset": "warm-brutalist",
+        "reference": "Independent design studio monograph",
+        "layout": "Asymmetric index list of real work with year/role metadata, generous negative space, crisp 1.5px rules, zero buzzword bios.",
+    },
+    "docs": {
+        "preset": "swiss-grid",
+        "reference": "Swiss technical manual and API specification",
+        "layout": "Three-pane docs shell (nav, 62ch prose, on-page TOC), monospace code blocks with copy button, strict WCAG >= 4.5:1 contrast.",
+    },
+    "ecommerce": {
+        "preset": "botanical-calm",
+        "reference": "Tactile specialty retail storefront",
+        "layout": "Full-bleed photography with explicit aspect ratios, calm limestone surfaces, honest material specs, direct 'Add to Bag' primary CTA.",
+    },
+}
+
+AUTO_FIX_TRANSFORMS = [
+    ("STYLE-003", re.compile(r"(?:✨|🚀|⚡|🔥|💡|🎯|🌟|🤖)\s+(?=[A-Za-z0-9])"), ""),
+    ("COLOR-003", re.compile(r"\bbg-clip-text\s+text-transparent\b|\btext-transparent\s+bg-clip-text\b"), ""),
+    ("MOTION-001", re.compile(r"\bhover:scale-(?:105|110)\b"), "transition-colors"),
+    ("MOTION-002", re.compile(r"\banimate-bounce\b"), ""),
+    ("TYPE-002", re.compile(r"\btracking-widest\b"), "tracking-wider"),
+    ("COLOR-004", re.compile(r"background(?:-color)?:\s*(?:#000000|#000\b)"), "background-color: #111214"),
+    ("A11Y-001", re.compile(r"\btext-(?:gray|slate|zinc)-(?:300|400)\b(?=[^\n]*bg-(?:white|gray-50|slate-50))"), "text-slate-600"),
 ]
 
 
@@ -107,6 +144,10 @@ class Finding:
     line: int
     snippet: str
     fix: str
+
+
+def load_presets_data() -> dict:
+    return json.loads(PRESETS_JSON_PATH.read_text(encoding="utf-8"))
 
 
 def load_config(cwd: Path) -> dict:
@@ -184,18 +225,11 @@ def is_line_suppressed(lines: list[str], line_no: int, rule_id: str) -> bool:
     prev = lines[idx - 1] if idx - 1 >= 0 else ""
     for candidate, marker in ((current, "unslop-ignore"), (prev, "unslop-ignore-next-line")):
         if marker in candidate:
-            # Check if specific rule IDs are listed after the marker
             after = candidate.split(marker, 1)[1]
-            # Strip closing comment syntax
             after = re.sub(r"(-->|\*/).*$", "", after).strip()
-            if not after or after.startswith(":"):
-                specific = [tok.strip(" ,:") for tok in after.split() if re.match(r"^[A-Z]+-\d+$", tok.strip(" ,:"))]
-                if not specific or rule_id in specific:
-                    return True
-            else:
-                specific = [tok.strip(" ,:") for tok in after.split() if re.match(r"^[A-Z]+-\d+$", tok.strip(" ,:"))]
-                if not specific or rule_id in specific:
-                    return True
+            specific = [tok.strip(" ,:") for tok in after.split() if re.match(r"^[A-Z]+-\d+$", tok.strip(" ,:"))]
+            if not specific or rule_id in specific:
+                return True
     return False
 
 
@@ -257,6 +291,30 @@ def grade_for_score(slop_score: int) -> str:
     if slop_score <= 40:
         return "NEEDS POLISH"
     return "HIGH SLOP"
+
+
+def parse_hex_color(value: str) -> tuple[int, int, int]:
+    cleaned = value.strip().lstrip("#")
+    if len(cleaned) == 3:
+        cleaned = "".join(ch * 2 for ch in cleaned)
+    if len(cleaned) != 6 or not re.fullmatch(r"[0-9a-fA-F]{6}", cleaned):
+        raise ValueError(f"Invalid hex color: {value}")
+    return int(cleaned[0:2], 16), int(cleaned[2:4], 16), int(cleaned[4:6], 16)
+
+
+def relative_luminance(rgb: tuple[int, int, int]) -> float:
+    def channel(c: int) -> float:
+        s = c / 255.0
+        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+    r, g, b = rgb
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+
+def contrast_ratio(fg: str, bg: str) -> float:
+    l1 = relative_luminance(parse_hex_color(fg))
+    l2 = relative_luminance(parse_hex_color(bg))
+    lighter, darker = max(l1, l2), min(l1, l2)
+    return (lighter + 0.05) / (darker + 0.05)
 
 
 def format_text(findings: list[Finding], slop_score: int, file_count: int) -> str:
@@ -323,7 +381,7 @@ def format_html(findings: list[Finding], slop_score: int, file_count: int) -> st
         for f in findings
     )
     table_section = (
-        f"""<table><thead><tr><th>Severity</th><th>Rule</th><th>Location</th><th>Issue &amp; Match</th><th>Recommended Fix</th></tr></thead><tbody>{rows_html}</tbody></table>"""
+        f"<table><thead><tr><th>Severity</th><th>Rule</th><th>Location</th><th>Issue &amp; Match</th><th>Recommended Fix</th></tr></thead><tbody>{rows_html}</tbody></table>"
         if findings
         else '<p class="clean-pass">No AI-slop patterns detected across the scanned files.</p>'
     )
@@ -335,11 +393,7 @@ def format_html(findings: list[Finding], slop_score: int, file_count: int) -> st
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Unslop Design Audit Report</title>
   <style>
-    :root {{
-      --bg: #faf9f6; --surface: #ffffff; --subtle: #f2f0eb;
-      --ink: #141413; --muted: #5e5d58; --border: #e4e1d9;
-      --accent: #b84222; --ok: #215732; --warn: #9a5b13;
-    }}
+    :root {{ --bg: #faf9f6; --surface: #ffffff; --subtle: #f2f0eb; --ink: #141413; --muted: #5e5d58; --border: #e4e1d9; --accent: #b84222; --ok: #215732; --warn: #9a5b13; }}
     * {{ box-sizing: border-box; }}
     body {{ margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, sans-serif; line-height: 1.5; }}
     main {{ max-width: 1120px; margin: 0 auto; padding: 3rem 1.5rem 4rem; }}
@@ -379,10 +433,7 @@ def format_html(findings: list[Finding], slop_score: int, file_count: int) -> st
       <div class="metric"><div class="metric-label">Files Scanned</div><div class="metric-val">{file_count}</div></div>
       <div class="metric"><div class="metric-label">Errors / Warnings</div><div class="metric-val">{errors} / {warns}</div></div>
     </section>
-    <section class="panel">
-      <div class="eyebrow">Category Breakdown</div>
-      {cat_rows}
-    </section>
+    <section class="panel"><div class="eyebrow">Category Breakdown</div>{cat_rows}</section>
     <section class="panel">
       <div class="filters">
         <button class="filter-btn active" type="button" onclick="filterRows('all', this)">All ({len(findings)})</button>
@@ -407,7 +458,6 @@ def format_html(findings: list[Finding], slop_score: int, file_count: int) -> st
 
 
 def render_synced_adapters(core_body: str) -> dict[str, str]:
-    """Return canonical content for all auto-synced adapter files derived from core/SYSTEM_PROMPT.md."""
     body = core_body.strip()
     return {
         "adapters/gemini/GEMINI.md": f"<!-- Adapter: Google Gemini CLI (place in project root as GEMINI.md) -->\n{body}\n",
@@ -417,17 +467,11 @@ def render_synced_adapters(core_body: str) -> dict[str, str]:
             f"{body}\n"
         ),
         "adapters/antigravity/.agent/rules/unslop-design.md": (
-            "---\n"
-            "trigger: always_on\n"
-            "description: Enforce human-crafted UI design and block AI-slop visual, layout, and copy patterns.\n"
-            "---\n\n"
+            "---\ntrigger: always_on\ndescription: Enforce human-crafted UI design and block AI-slop visual, layout, and copy patterns.\n---\n\n"
             f"{body}\n"
         ),
         "adapters/antigravity/.agent/skills/unslop-design/SKILL.md": (
-            "---\n"
-            "name: unslop-design\n"
-            "description: Remove AI-slop design patterns (purple gradients, neon orbs, glassmorphism bloat, generic copy) and enforce intentional UI craft.\n"
-            "---\n\n"
+            "---\nname: unslop-design\ndescription: Remove AI-slop design patterns (purple gradients, neon orbs, glassmorphism bloat, generic copy) and enforce intentional UI craft.\n---\n\n"
             f"{body}\n"
         ),
         "adapters/chatgpt/gpt-system-prompt.md": (
@@ -448,10 +492,7 @@ def render_synced_adapters(core_body: str) -> dict[str, str]:
             f"{body}\n"
         ),
         "adapters/claude/skill/SKILL.md": (
-            "---\n"
-            "name: unslop-design\n"
-            "description: Enforce human-crafted, non-generic UI design and strip AI-slop visual, layout, and copy patterns from frontend projects.\n"
-            "---\n\n"
+            "---\nname: unslop-design\ndescription: Enforce human-crafted, non-generic UI design and strip AI-slop visual, layout, and copy patterns from frontend projects.\n---\n\n"
             f"{body}\n"
         ),
         "adapters/claude-code/CLAUDE.md": (
@@ -462,18 +503,12 @@ def render_synced_adapters(core_body: str) -> dict[str, str]:
             "- Use `/unslop <path>` to perform a structured anti-slop refactor pass.\n"
         ),
         "adapters/claude-code/.claude/skills/unslop-design/SKILL.md": (
-            "---\n"
-            "name: unslop-design\n"
-            "description: Remove AI-slop design cliches from HTML, CSS, Tailwind, React, Vue, and Svelte codebases.\n"
-            "---\n\n"
+            "---\nname: unslop-design\ndescription: Remove AI-slop design cliches from HTML, CSS, Tailwind, React, Vue, and Svelte codebases.\n---\n\n"
             f"{body}\n"
         ),
         "adapters/opencode/AGENTS.md": f"<!-- Adapter: OpenCode (place in repository root as AGENTS.md) -->\n{body}\n",
         "adapters/opencode/.opencode/agent/design-auditor.md": (
-            "---\n"
-            "description: Specialized UI design auditor that detects and removes AI-slop aesthetics from frontend codebases.\n"
-            "mode: subagent\n"
-            "---\n\n"
+            "---\ndescription: Specialized UI design auditor that detects and removes AI-slop aesthetics from frontend codebases.\nmode: subagent\n---\n\n"
             f"{body}\n\n"
             "## Audit Protocol\n"
             "1. Scan target files with `python3 cli/unslop.py scan <path> --format json` if available.\n"
@@ -481,11 +516,9 @@ def render_synced_adapters(core_body: str) -> dict[str, str]:
             "3. Verify zero `error`-level slop rules remain.\n"
         ),
         "adapters/cursor/.cursor/rules/unslop-design.mdc": (
-            "---\n"
-            "description: Prevent and remove AI-slop UI design patterns in frontend code\n"
+            "---\ndescription: Prevent and remove AI-slop UI design patterns in frontend code\n"
             'globs: ["**/*.html", "**/*.css", "**/*.scss", "**/*.jsx", "**/*.tsx", "**/*.vue", "**/*.svelte"]\n'
-            "alwaysApply: true\n"
-            "---\n\n"
+            "alwaysApply: true\n---\n\n"
             f"{body}\n"
         ),
         "adapters/windsurf/.windsurfrules": f"# Windsurf Rules — Unslop Design\n\n{body}\n",
@@ -512,16 +545,18 @@ def cmd_scan(args: argparse.Namespace) -> int:
     findings, slop_score, file_count = scan_paths(targets, rules, ignore_patterns)
 
     if args.format == "json":
-        payload = {
-            "version": __version__,
-            "files_scanned": file_count,
-            "slop_score": slop_score,
-            "grade": grade_for_score(slop_score),
-            "errors": sum(1 for f in findings if f.severity == "error"),
-            "warnings": sum(1 for f in findings if f.severity == "warn"),
-            "findings": [asdict(f) for f in findings],
-        }
-        output = json.dumps(payload, indent=2)
+        output = json.dumps(
+            {
+                "version": __version__,
+                "files_scanned": file_count,
+                "slop_score": slop_score,
+                "grade": grade_for_score(slop_score),
+                "errors": sum(1 for f in findings if f.severity == "error"),
+                "warnings": sum(1 for f in findings if f.severity == "warn"),
+                "findings": [asdict(f) for f in findings],
+            },
+            indent=2,
+        )
     elif args.format == "markdown":
         output = format_markdown(findings, slop_score, file_count)
     elif args.format == "html":
@@ -541,6 +576,136 @@ def cmd_scan(args: argparse.Namespace) -> int:
         return 1
     if args.max_score is not None and slop_score > args.max_score:
         return 1
+    return 0
+
+
+def cmd_fix(args: argparse.Namespace) -> int:
+    cwd = Path.cwd()
+    config = load_config(cwd)
+    ignore_patterns = load_ignore_patterns(cwd, config)
+    allowed_exts = {".html", ".css", ".scss", ".jsx", ".tsx", ".vue", ".svelte"}
+    files = iter_target_files([Path(p) for p in args.paths], allowed_exts, ignore_patterns)
+
+    changed_files = 0
+    total_replacements = 0
+    for fpath in files:
+        original = fpath.read_text(encoding="utf-8", errors="ignore")
+        updated = original
+        file_hits = 0
+        for _rule_id, regex, replacement in AUTO_FIX_TRANSFORMS:
+            updated, count = regex.subn(replacement, updated)
+            file_hits += count
+        # Collapse double spaces left inside class attributes cleanly
+        updated = re.sub(r'class="([^"]+)"', lambda m: 'class="' + " ".join(m.group(1).split()) + '"', updated)
+
+        if updated != original:
+            changed_files += 1
+            total_replacements += file_hits
+            if args.write:
+                fpath.write_text(updated, encoding="utf-8")
+                print(f"Fixed {fpath} ({file_hits} mechanical slop pattern(s))")
+            else:
+                diff = difflib.unified_diff(
+                    original.splitlines(keepends=True),
+                    updated.splitlines(keepends=True),
+                    fromfile=str(fpath),
+                    tofile=f"{fpath} (auto-fixed)",
+                )
+                sys.stdout.writelines(diff)
+
+    mode = "Applied" if args.write else "Dry-run preview"
+    print(f"{mode}: {changed_files} file(s), {total_replacements} mechanical fix(es).")
+    if not args.write and changed_files > 0:
+        print("Re-run with --write to apply these changes in place.")
+    return 0
+
+
+def cmd_export_tokens(args: argparse.Namespace) -> int:
+    presets = load_presets_data()
+    meta = presets[args.preset]
+    t = meta["tokens"]
+
+    if args.format == "css":
+        out = (PRESETS_DIR / f"{args.preset}.css").read_text(encoding="utf-8")
+    elif args.format == "tailwind":
+        out = (
+            f"/* Tailwind CSS v4 @theme — {meta['label']} */\n"
+            "@theme {\n"
+            f"  --color-canvas: {t['bg-canvas']};\n"
+            f"  --color-surface: {t['bg-surface']};\n"
+            f"  --color-subtle: {t['bg-subtle']};\n"
+            f"  --color-ink: {t['ink-primary']};\n"
+            f"  --color-ink-secondary: {t['ink-secondary']};\n"
+            f"  --color-ink-muted: {t['ink-muted']};\n"
+            f"  --color-border: {t['border-hairline']};\n"
+            f"  --color-accent: {t['accent']};\n"
+            f"  --color-accent-hover: {t['accent-hover']};\n"
+            f"  --font-display: {t['font-display']};\n"
+            f"  --font-sans: {t['font-sans']};\n"
+            f"  --font-mono: {t['font-mono']};\n"
+            f"  --radius-sm: {t['radius-sm']};\n"
+            f"  --radius-md: {t['radius-md']};\n"
+            "}\n"
+        )
+    elif args.format == "shadcn":
+        out = (
+            f"/* shadcn/ui compatible theme variables — {meta['label']} */\n"
+            ":root {\n"
+            f"  --background: {t['bg-canvas']};\n"
+            f"  --foreground: {t['ink-primary']};\n"
+            f"  --card: {t['bg-surface']};\n"
+            f"  --card-foreground: {t['ink-primary']};\n"
+            f"  --muted: {t['bg-subtle']};\n"
+            f"  --muted-foreground: {t['ink-muted']};\n"
+            f"  --primary: {t['accent']};\n"
+            f"  --primary-foreground: {t['accent-ink']};\n"
+            f"  --border: {t['border-hairline']};\n"
+            f"  --ring: {t['accent']};\n"
+            f"  --radius: {t['radius-md']};\n"
+            "}\n"
+        )
+    else:
+        out = json.dumps({"preset": args.preset, "label": meta["label"], "tokens": t}, indent=2) + "\n"
+
+    if args.output:
+        p = Path(args.output)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(out, encoding="utf-8")
+        print(f"Exported {args.preset} ({args.format}) to {p}")
+    else:
+        print(out, end="")
+    return 0
+
+
+def cmd_contrast(args: argparse.Namespace) -> int:
+    try:
+        ratio = contrast_ratio(args.fg, args.bg)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+    aa_normal = "PASS" if ratio >= 4.5 else "FAIL"
+    aaa_normal = "PASS" if ratio >= 7.0 else "FAIL"
+    aa_large = "PASS" if ratio >= 3.0 else "FAIL"
+    print(f"Contrast {args.fg} on {args.bg}: {ratio:.2f}:1")
+    print(f"  WCAG AA  Normal Text (>=4.5:1): {aa_normal}")
+    print(f"  WCAG AAA Normal Text (>=7.0:1): {aaa_normal}")
+    print(f"  WCAG AA  Large Text  (>=3.0:1): {aa_large}")
+    return 0 if ratio >= 4.5 else 1
+
+
+def cmd_brief(args: argparse.Namespace) -> int:
+    presets = load_presets_data()
+    spec = DESIGN_BRIEFS[args.domain]
+    preset_key = args.preset or spec["preset"]
+    meta = presets[preset_key]
+    t = meta["tokens"]
+    print(f"# Pre-Flight Anti-Slop Design Brief ({args.domain.upper()})")
+    print(f"- **Aesthetic Reference:** {spec['reference']}")
+    print(f"- **Preset:** `{preset_key}` ({meta['tagline']})")
+    print(f"- **Palette:** Canvas `{t['bg-canvas']}`, Surface `{t['bg-surface']}`, Ink `{t['ink-primary']}`, Muted `{t['ink-muted']}`, Accent `{t['accent']}`")
+    print(f"- **Typography:** Display {t['font-display']} | Body {t['font-sans']} | Mono {t['font-mono']}")
+    print(f"- **Layout Direction:** {spec['layout']}")
+    print("- **Hard Bans:** No purple-blue gradients, no `blur-3xl` orbs, no glassmorphism stacks, no decorative emojis in UI chrome, no fake testimonials/metrics.")
     return 0
 
 
@@ -637,58 +802,74 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 
 def cmd_list_rules(_args: argparse.Namespace) -> int:
-    rules = load_rules()
-    for r in rules:
+    for r in load_rules():
         print(f"{r['id']:<10} [{r['severity']:<5}] ({r['category']:<13}) {r['title']}")
     return 0
 
 
 def cmd_list_presets(_args: argparse.Namespace) -> int:
-    for name in PRESET_NAMES:
-        first_line = (PRESETS_DIR / f"{name}.css").read_text(encoding="utf-8").splitlines()[0]
-        desc = first_line.strip("/* ")
-        print(f"{name:<18} {desc}")
+    for key, meta in load_presets_data().items():
+        print(f"{key:<18} {meta['label']:<16} — {meta['tagline']}")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
+    presets_keys = list(load_presets_data().keys()) if PRESETS_JSON_PATH.exists() else []
     parser = argparse.ArgumentParser(
         prog="unslop",
-        description="Remove AI-slop design patterns and install anti-slop rules across 13 AI coding & design tools.",
+        description="Remove AI-slop design patterns, auto-fix UI clichés, export Tailwind/shadcn tokens, and install rules across 13 AI tools.",
     )
     parser.add_argument("--version", action="version", version=f"unslop {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_scan = sub.add_parser("scan", help="Scan files or directories for AI-slop design patterns.")
-    p_scan.add_argument("paths", nargs="+", help="Files or directories to scan.")
+    p_scan.add_argument("paths", nargs="+")
     p_scan.add_argument("--format", choices=["text", "json", "markdown", "html"], default="text")
-    p_scan.add_argument("--output", "-o", default=None, help="Write report to a file instead of stdout.")
-    p_scan.add_argument("--strict", action="store_true", help="Exit with code 1 if any error-level finding is detected.")
-    p_scan.add_argument("--max-score", type=int, default=None, help="Exit with code 1 if slop score exceeds threshold.")
+    p_scan.add_argument("--output", "-o", default=None)
+    p_scan.add_argument("--strict", action="store_true")
+    p_scan.add_argument("--max-score", type=int, default=None)
     p_scan.set_defaults(func=cmd_scan)
+
+    p_fix = sub.add_parser("fix", help="Auto-fix safe mechanical AI-slop patterns (dry-run by default).")
+    p_fix.add_argument("paths", nargs="+")
+    p_fix.add_argument("--write", action="store_true", help="Apply fixes in place instead of printing a diff.")
+    p_fix.set_defaults(func=cmd_fix)
+
+    p_export = sub.add_parser("export-tokens", help="Export a preset as CSS, Tailwind v4 @theme, shadcn/ui, or JSON.")
+    p_export.add_argument("--preset", required=True, choices=presets_keys)
+    p_export.add_argument("--format", choices=["css", "tailwind", "shadcn", "json"], default="tailwind")
+    p_export.add_argument("--output", "-o", default=None)
+    p_export.set_defaults(func=cmd_export_tokens)
+
+    p_contrast = sub.add_parser("contrast", help="Check WCAG 2.1 contrast ratio between two hex colors.")
+    p_contrast.add_argument("fg", help="Foreground hex color (e.g. #141413)")
+    p_contrast.add_argument("bg", help="Background hex color (e.g. #FAF9F6)")
+    p_contrast.set_defaults(func=cmd_contrast)
+
+    p_brief = sub.add_parser("brief", help="Generate a ready-to-paste Pre-Flight Anti-Slop Design Brief.")
+    p_brief.add_argument("--domain", required=True, choices=list(DESIGN_BRIEFS.keys()))
+    p_brief.add_argument("--preset", choices=presets_keys, default=None)
+    p_brief.set_defaults(func=cmd_brief)
 
     p_install = sub.add_parser("install", help="Install anti-slop rules for a specific AI tool into your project.")
     p_install.add_argument("--target", required=True, choices=["all", *PLATFORM_TARGETS.keys()])
-    p_install.add_argument("--dest", default=".", help="Destination project directory.")
-    p_install.add_argument("--force", action="store_true", help="Overwrite existing files.")
-    p_install.add_argument("--with-tokens", action="store_true", help="Copy starter CSS design tokens.")
-    p_install.add_argument("--preset", choices=PRESET_NAMES, default=None, help="Copy a curated non-slop CSS preset.")
+    p_install.add_argument("--dest", default=".")
+    p_install.add_argument("--force", action="store_true")
+    p_install.add_argument("--with-tokens", action="store_true")
+    p_install.add_argument("--preset", choices=presets_keys, default=None)
     p_install.set_defaults(func=cmd_install)
 
     p_sync = sub.add_parser("sync", help="Regenerate or verify all platform adapters from core/SYSTEM_PROMPT.md.")
-    p_sync.add_argument("--check", action="store_true", help="Check for adapter drift without modifying files.")
+    p_sync.add_argument("--check", action="store_true")
     p_sync.set_defaults(func=cmd_sync)
 
     p_init = sub.add_parser("init", help="Create .unsloprc.json and .unslopignore in a project.")
-    p_init.add_argument("--dest", default=".", help="Project directory.")
-    p_init.add_argument("--force", action="store_true", help="Overwrite existing config files.")
+    p_init.add_argument("--dest", default=".")
+    p_init.add_argument("--force", action="store_true")
     p_init.set_defaults(func=cmd_init)
 
-    p_rules = sub.add_parser("list-rules", help="List all 30 active anti-slop detection rules.")
-    p_rules.set_defaults(func=cmd_list_rules)
-
-    p_presets = sub.add_parser("list-presets", help="List curated non-slop CSS design token presets.")
-    p_presets.set_defaults(func=cmd_list_presets)
+    sub.add_parser("list-rules", help="List all 35 active anti-slop detection rules.").set_defaults(func=cmd_list_rules)
+    sub.add_parser("list-presets", help="List all 8 curated non-slop design token presets.").set_defaults(func=cmd_list_presets)
 
     return parser
 

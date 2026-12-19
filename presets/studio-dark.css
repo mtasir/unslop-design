@@ -1,4 +1,4 @@
-/* Preset: Studio Dark — Calibrated graphite dark mode without neon slop */
+/* Preset: Studio Dark — Calibrated graphite dark mode with warm sand accent (zero neon) */
 :root {
   --bg-canvas: #111214;
   --bg-surface: #181a1f;
@@ -17,4 +17,8 @@
   --radius-sm: 4px;
   --radius-md: 8px;
   --measure: 64ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

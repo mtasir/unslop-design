@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>unslop-design Studio — Live Preset Switcher, Slop Scanner &amp; Contrast Checker</title>
+  <style>
+    :root {
+      --bg-canvas: #faf9f6; --bg-surface: #ffffff; --bg-subtle: #f2f0eb;
+      --ink-primary: #141413; --ink-secondary: #4a4945; --ink-muted: #66655f;
+      --border-hairline: #e4e1d9; --border-strong: #c8c4b8;
+      --accent: #b84222; --accent-hover: #963318; --accent-ink: #ffffff;
+      --font-display: Georgia, "Times New Roman", serif;
+      --font-sans: system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius-sm: 4px; --radius-md: 8px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg-canvas); color: var(--ink-primary); font-family: var(--font-sans); line-height: 1.55; }
+    header { border-bottom: 1px solid var(--border-hairline); background: var(--bg-surface); }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 1.25rem 1.5rem; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .brand { font-family: var(--font-mono); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.04em; }
+    .tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    button { font-family: inherit; cursor: pointer; }
+    .tab-btn { border: 1px solid var(--border-hairline); background: transparent; color: var(--ink-primary); padding: 0.45rem 0.9rem; border-radius: var(--radius-sm); font-size: 0.875rem; }
+    .tab-btn.active { background: var(--ink-primary); color: var(--bg-canvas); border-color: var(--ink-primary); }
+    main { max-width: 1140px; margin: 0 auto; padding: 2.25rem 1.5rem 4rem; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+    h1 { font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; margin: 0.4rem 0 0.8rem; }
+    .lead { color: var(--ink-secondary); max-width: 64ch; margin: 0 0 1.75rem; }
+    .panel { background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1.5rem; }
+    .preset-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .preset-chip { border: 1px solid var(--border-strong); background: var(--bg-subtle); color: var(--ink-primary); padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.85rem; }
+    .preset-chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .preview-card { border: 1px solid var(--border-hairline); background: var(--bg-canvas); color: var(--ink-primary); padding: 2rem; border-radius: var(--radius-md); }
+    .preview-actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; flex-wrap: wrap; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border: none; padding: 0.6rem 1.1rem; border-radius: var(--radius-sm); font-weight: 600; }
+    .btn-outline { background: transparent; color: var(--ink-primary); border: 1px solid var(--border-strong); padding: 0.6rem 1.1rem; border-radius: var(--radius-sm); }
+    textarea { width: 100%; min-height: 190px; font-family: var(--font-mono); font-size: 0.85rem; padding: 1rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-canvas); color: var(--ink-primary); }
+    pre { background: var(--bg-subtle); padding: 1rem; border-radius: var(--radius-sm); overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; border: 1px solid var(--border-hairline); }
+    .contrast-row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+    .contrast-row input[type="color"] { width: 48px; height: 36px; border: 1px solid var(--border-strong); background: none; }
+    .contrast-row input[type="text"] { width: 110px; padding: 0.45rem 0.6rem; font-family: var(--font-mono); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-canvas); color: var(--ink-primary); }
+    .finding { border-top: 1px solid var(--border-hairline); padding: 0.75rem 0; }
+    .badge { display: inline-block; padding: 0.12rem 0.45rem; border-radius: 3px; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; margin-right: 0.4rem; }
+    .badge-error { background: #fbeae5; color: #b84222; }
+    .badge-warn { background: #f8f0dc; color: #8c5310; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top-bar">
+      <div class="brand">unslop-design // studio v3.0</div>
+      <nav class="tabs" aria-label="Studio tools">
+        <button class="tab-btn active" type="button" onclick="showTab('presets', this)">Preset Studio</button>
+        <button class="tab-btn" type="button" onclick="showTab('scanner', this)">Live Slop Scanner</button>
+        <button class="tab-btn" type="button" onclick="showTab('contrast', this)">WCAG Contrast</button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="eyebrow">Zero-Dependency Interactive Design Playground</div>
+    <h1>Preview craft presets &amp; catch AI slop live.</h1>
+    <p class="lead">Switch between 8 curated non-slop design token systems, export CSS or Tailwind v4 <code>@theme</code> blocks, scan UI code in-browser, and verify WCAG contrast.</p>
+
+    <section id="tab-presets" class="panel">
+      <div class="preset-grid" id="preset-buttons"></div>
+      <div class="preview-card">
+        <div class="eyebrow" id="preview-tagline"></div>
+        <h2 style="font-family: var(--font-display); font-size: 2rem; margin: 0.5rem 0;">Authored interfaces outlast AI templates.</h2>
+        <p style="color: var(--ink-secondary); max-width: 60ch;">Every token in this preset is tuned for optical contrast, clean typographic hierarchy, and restrained interaction states.</p>
+        <div class="preview-actions">
+          <button class="btn-primary" type="button" onclick="copyTokens('tailwind')">Copy Tailwind v4 @theme</button>
+          <button class="btn-outline" type="button" onclick="copyTokens('css')">Copy CSS Variables</button>
+          <button class="btn-outline" type="button" onclick="copyTokens('shadcn')">Copy shadcn/ui Theme</button>
+        </div>
+      </div>
+      <pre id="token-export-box"></pre>
+    </section>
+
+    <section id="tab-scanner" class="panel hidden">
+      <div class="eyebrow" style="margin-bottom: 0.5rem;">Paste HTML, CSS, Tailwind, or JSX</div>
+      <textarea id="scan-input">&lt;h1 class="bg-clip-text text-transparent from-purple-500 to-blue-500"&gt;✨ Unleash the power of next-generation AI&lt;/h1&gt;
+&lt;div class="rounded-3xl shadow-2xl backdrop-blur-xl bg-white/10 hover:scale-105 transition"&gt;Trusted by 10,000+ happy teams&lt;/div&gt;</textarea>
+      <div class="preview-actions">
+        <button class="btn-primary" type="button" onclick="runBrowserScan()">Scan for AI Slop</button>
+      </div>
+      <div id="scan-results" style="margin-top: 1.25rem;"></div>
+    </section>
+
+    <section id="tab-contrast" class="panel hidden">
+      <div class="contrast-row">
+        <label>Foreground <input type="color" id="fg-pick" value="#141413" oninput="syncColor('fg')" /><input type="text" id="fg-hex" value="#141413" oninput="syncHex('fg')" /></label>
+        <label>Background <input type="color" id="bg-pick" value="#faf9f6" oninput="syncColor('bg')" /><input type="text" id="bg-hex" value="#faf9f6" oninput="syncHex('bg')" /></label>
+      </div>
+      <div id="contrast-preview" style="padding: 1.5rem; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm);">
+        <strong style="font-size: 1.25rem;">Live Contrast Sample</strong>
+        <p style="margin: 0.4rem 0 0;">Body text must hit at least 4.5:1 (WCAG AA) to remain crisp across displays.</p>
+      </div>
+      <p id="contrast-output" style="font-family: var(--font-mono); margin-top: 1rem;"></p>
+    </section>
+  </main>
+  <script>
+    const PRESETS = {"editorial-paper": {"label": "Editorial Paper", "tagline": "Warm print-inspired light theme with burnt sienna accent", "tokens": {"bg-canvas": "#faf9f6", "bg-surface": "#ffffff", "bg-subtle": "#f2f0eb", "ink-primary": "#141413", "ink-secondary": "#4a4945", "ink-muted": "#66655f", "border-hairline": "#e4e1d9", "border-strong": "#c8c4b8", "accent": "#b84222", "accent-hover": "#963318", "accent-ink": "#ffffff", "font-display": "\"Instrument Serif\", \"Newsreader\", Georgia, serif", "font-sans": "\"Plus Jakarta Sans\", \"IBM Plex Sans\", system-ui, sans-serif", "font-mono": "\"JetBrains Mono\", ui-monospace, monospace", "radius-sm": "4px", "radius-md": "8px", "measure": "64ch"}}, "swiss-grid": {"label": "Swiss Grid", "tagline": "Crisp modernist off-white with signal cobalt and sharp geometry", "tokens": {"bg-canvas": "#f7f7f5", "bg-surface": "#ffffff", "bg-subtle": "#ecece8", "ink-primary": "#111111", "ink-secondary": "#3f3f46", "ink-muted": "#52525b", "border-hairline": "#d4d4d8", "border-strong": "#111111", "accent": "#0047ab", "accent-hover": "#003580", "accent-ink": "#ffffff", "font-display": "\"Space Grotesk\", \"Helvetica Neue\", Arial, sans-serif", "font-sans": "\"IBM Plex Sans\", \"Helvetica Neue\", Arial, sans-serif", "font-mono": "\"IBM Plex Mono\", ui-monospace, monospace", "radius-sm": "2px", "radius-md": "4px", "measure": "62ch"}}, "studio-dark": {"label": "Studio Dark", "tagline": "Calibrated graphite dark mode with warm sand accent (zero neon)", "tokens": {"bg-canvas": "#111214", "bg-surface": "#181a1f", "bg-subtle": "#20232a", "ink-primary": "#f2f1ed", "ink-secondary": "#b7b5ad", "ink-muted": "#8e8c84", "border-hairline": "#2a2d35", "border-strong": "#3e424d", "accent": "#d98a54", "accent-hover": "#e59c6a", "accent-ink": "#111214", "font-display": "\"Fraunces\", Georgia, serif", "font-sans": "\"DM Sans\", system-ui, sans-serif", "font-mono": "\"JetBrains Mono\", ui-monospace, monospace", "radius-sm": "4px", "radius-md": "8px", "measure": "64ch"}}, "botanical-calm": {"label": "Botanical Calm", "tagline": "Soft limestone neutral paired with deep forest green", "tokens": {"bg-canvas": "#f6f5f0", "bg-surface": "#fcfcf9", "bg-subtle": "#ebeae2", "ink-primary": "#1c241e", "ink-secondary": "#435046", "ink-muted": "#5b695e", "border-hairline": "#dcdbd0", "border-strong": "#b7b8a8", "accent": "#215732", "accent-hover": "#184225", "accent-ink": "#ffffff", "font-display": "\"Newsreader\", Georgia, serif", "font-sans": "\"Source Sans 3\", system-ui, sans-serif", "font-mono": "\"IBM Plex Mono\", ui-monospace, monospace", "radius-sm": "6px", "radius-md": "10px", "measure": "65ch"}}, "industrial-mono": {"label": "Industrial Mono", "tagline": "Precision telemetry and developer tool aesthetic with signal amber", "tokens": {"bg-canvas": "#151617", "bg-surface": "#1c1e20", "bg-subtle": "#24272a", "ink-primary": "#eceeef", "ink-secondary": "#aeb4ba", "ink-muted": "#858c94", "border-hairline": "#2f3338", "border-strong": "#494f57", "accent": "#e09f3e", "accent-hover": "#ebb158", "accent-ink": "#151617", "font-display": "\"IBM Plex Mono\", ui-monospace, monospace", "font-sans": "\"IBM Plex Sans\", system-ui, sans-serif", "font-mono": "\"IBM Plex Mono\", ui-monospace, monospace", "radius-sm": "2px", "radius-md": "4px", "measure": "68ch"}}, "warm-brutalist": {"label": "Warm Brutalist", "tagline": "High-contrast acid-free cream with crisp 1.5px ink borders", "tokens": {"bg-canvas": "#f4efe6", "bg-surface": "#fbf8f2", "bg-subtle": "#e7dfd1", "ink-primary": "#161514", "ink-secondary": "#3b3834", "ink-muted": "#5c5750", "border-hairline": "#161514", "border-strong": "#161514", "accent": "#c83e2b", "accent-hover": "#a62e1e", "accent-ink": "#ffffff", "font-display": "\"Syne\", \"Arial Black\", sans-serif", "font-sans": "\"Work Sans\", system-ui, sans-serif", "font-mono": "\"Space Mono\", ui-monospace, monospace", "radius-sm": "0px", "radius-md": "0px", "measure": "62ch"}}, "nordic-slate": {"label": "Nordic Slate", "tagline": "Architectural cool mist for calm B2B dashboards and SaaS", "tokens": {"bg-canvas": "#f4f6f8", "bg-surface": "#ffffff", "bg-subtle": "#e8edf2", "ink-primary": "#101820", "ink-secondary": "#3c4b59", "ink-muted": "#586878", "border-hairline": "#d6dfe8", "border-strong": "#a8b8c8", "accent": "#1e4e79", "accent-hover": "#163b5c", "accent-ink": "#ffffff", "font-display": "\"Plus Jakarta Sans\", system-ui, sans-serif", "font-sans": "\"Plus Jakarta Sans\", system-ui, sans-serif", "font-mono": "\"JetBrains Mono\", ui-monospace, monospace", "radius-sm": "4px", "radius-md": "8px", "measure": "66ch"}}, "tokyo-ink": {"label": "Tokyo Ink", "tagline": "Sumi charcoal paper with restrained vermilion stamp accent", "tokens": {"bg-canvas": "#141416", "bg-surface": "#1c1c1f", "bg-subtle": "#252529", "ink-primary": "#f3f2ee", "ink-secondary": "#bab8b0", "ink-muted": "#8c8a82", "border-hairline": "#2d2d33", "border-strong": "#44444d", "accent": "#d94336", "accent-hover": "#e8574a", "accent-ink": "#ffffff", "font-display": "\"Shippori Mincho\", Georgia, serif", "font-sans": "\"IBM Plex Sans\", system-ui, sans-serif", "font-mono": "\"JetBrains Mono\", ui-monospace, monospace", "radius-sm": "2px", "radius-md": "6px", "measure": "64ch"}}};
+    const RULES = [{"id": "COLOR-001", "severity": "error", "weight": 12, "title": "Default AI Purple-Indigo-Blue Gradient Cliche", "fix": "Choose a domain-grounded palette with one surface hierarchy, one high-contrast ink pair, and one restrained accent.", "pattern": "(from-(?:purple|violet|indigo|fuchsia)-[456]00[^\\n\\\"'`]*to-(?:blue|cyan|pink|indigo|purple)-[456]00|linear-gradient\\([^)]*(?:#(?:6366f1|8b5cf6|a855f7|7c3aed|4f46e5)[^)]*#(?:3b82f6|06b6d4|ec4899|6366f1|8b5cf6)|purple[^)]*blue))"}, {"id": "COLOR-002", "severity": "warn", "weight": 7, "title": "Neon Glow / Ambient Blurred Orb Backdrop", "fix": "Remove decorative ambient orbs; build depth with crisp 1px borders, spacing rhythm, and surface contrast.", "pattern": "(blur-(?:3xl|\\[(?:1\\d\\d|2\\d\\d)px\\])[^\\n]*rounded-full|rounded-full[^\\n]*blur-(?:3xl|\\[(?:1\\d\\d|2\\d\\d)px\\])|filter:\\s*blur\\((?:8\\d|9\\d|[1-9]\\d\\d)px\\))"}, {"id": "COLOR-003", "severity": "warn", "weight": 6, "title": "Gradient Clip Text on Headlines", "fix": "Set headlines in high-contrast solid ink and use scale, weight, or italic emphasis for hierarchy.", "pattern": "(bg-clip-text\\s+text-transparent|text-transparent\\s+bg-clip-text|-webkit-background-clip:\\s*text)"}, {"id": "COLOR-004", "severity": "warn", "weight": 5, "title": "Flat Pitch-Black (#000) Background Without Tonal Scale", "fix": "Use a calibrated dark surface scale (e.g., #111214 / #181A1F) or warm off-white paper (#FAF9F6).", "pattern": "background(?:-color)?:\\s*(?:#000000|#000\\b)(?!\\s*;?\\s*/\\*\\s*intentional)"}, {"id": "COLOR-005", "severity": "error", "weight": 9, "title": "Three-Stop Rainbow / Neon Gradient Overload", "fix": "Use a solid surface or a subtle, low-contrast tonal shift within a single neutral hue.", "pattern": "from-(?:pink|purple|violet|fuchsia|cyan|indigo)-[456]00[^\\n\\\"'`]*via-(?:purple|pink|indigo|blue|cyan|fuchsia)-[456]00[^\\n\\\"'`]*to-(?:blue|cyan|pink|purple|emerald|amber)-[456]00"}, {"id": "COLOR-006", "severity": "warn", "weight": 6, "title": "Neon Colored Glow Shadow on Buttons or Cards", "fix": "Use crisp hairline borders or subtle neutral elevation shadows.", "pattern": "(shadow-(?:purple|violet|indigo|fuchsia|pink|cyan)-[456]00/\\d+|box-shadow:\\s*0\\s+0\\s+(?:[2-9]\\d|1\\d\\d)px\\s+rgba?\\(\\s*(?:139|168|99|236|59|6),)"}, {"id": "STYLE-001", "severity": "warn", "weight": 8, "title": "Overused Glassmorphism Card Stacking", "fix": "Use solid or subtly tinted surfaces with crisp 1px borders; reserve backdrop blur for sticky navbars.", "pattern": "(backdrop-blur-(?:lg|xl|2xl|3xl)[^\\n]*bg-(?:white|slate|zinc|gray)/\\d+|backdrop-filter:\\s*blur\\((?:1[6-9]|[2-9]\\d)px\\))"}, {"id": "STYLE-002", "severity": "warn", "weight": 5, "title": "Excessive Pillow Rounding + Heavy Drop Shadows", "fix": "Use restrained radii (4px-12px) and clean hairline borders or subtle directional shadows.", "pattern": "(rounded-(?:3xl|\\[2[4-9]px\\]|\\[3\\dpx\\])[^\\n]*shadow-2xl|shadow-2xl[^\\n]*rounded-(?:3xl|2xl))"}, {"id": "STYLE-003", "severity": "warn", "weight": 6, "title": "Decorative Sparkle / Rocket / Magic Emoji in UI Chrome", "fix": "Remove decorative emojis from UI chrome; use a consistent monochrome SVG icon set only where icons aid scanning.", "pattern": "(?:\u2728|\ud83d\ude80|\u26a1|\ud83d\udd25|\ud83d\udca1|\ud83c\udfaf|\ud83c\udf1f|\ud83e\udd16)\\s*[A-Za-z0-9]"}, {"id": "STYLE-004", "severity": "warn", "weight": 6, "title": "Pulsing Status Pill Above Hero Headline", "fix": "Lead directly with a sharp static eyebrow label or headline without pulsing animations.", "pattern": "(animate-ping|animate-pulse)[^\\n]{0,120}(?:Introducing|Now in Beta|AI-Powered|New Release|v\\d+\\.\\d+)"}, {"id": "STYLE-005", "severity": "warn", "weight": 5, "title": "Fake macOS Traffic-Light Dots on Non-Terminal Cards", "fix": "Frame real product previews cleanly with a minimal border and real caption instead of fake OS chrome.", "pattern": "bg-red-[45]00[^\\n]{0,120}bg-yellow-[45]00[^\\n]{0,120}bg-green-[45]00"}, {"id": "STYLE-006", "severity": "warn", "weight": 5, "title": "1px Neon Gradient Border Wrapper Trick", "fix": "Use a crisp solid 1px border (e.g., var(--border-hairline)) with a clean hover border transition.", "pattern": "p-\\[1px\\][^\\n\\\"'`]*bg-gradient-to-|bg-gradient-to-[^\\n\\\"'`]*p-\\[1px\\]"}, {"id": "STYLE-007", "severity": "warn", "weight": 5, "title": "Translucent Ring-Glow Dark Card Boilerplate", "fix": "Use distinct solid dark surface tokens (--bg-surface, --bg-subtle) with crisp solid borders.", "pattern": "ring-1\\s+ring-white/(?:10|15|20)[^\\n\\\"'`]*bg-white/(?:5|10)"}, {"id": "TYPE-001", "severity": "warn", "weight": 6, "title": "Unstyled Generic Default Font Stack (Inter / Roboto Only)", "fix": "Pair a characterful display or editorial typeface with a crisp body font suited to the domain.", "pattern": "font-family:\\s*['\\\"]?(?:Inter|Roboto)['\\\"]?\\s*,\\s*sans-serif"}, {"id": "TYPE-002", "severity": "warn", "weight": 5, "title": "Over-Tracked Uppercase Micro-Labels", "fix": "Keep uppercase tracking optical and tight (0.06em to 0.1em).", "pattern": "tracking-widest[^\\n]*uppercase|letter-spacing:\\s*0\\.[2-9]\\d*em"}, {"id": "TYPE-003", "severity": "warn", "weight": 5, "title": "Overuse of Bold Lead-In Emoji Bullet Lists", "fix": "Use clean typographic lists, specification rows, or monochrome vector icons.", "pattern": "<li[^>]*>\\s*(?:\u2705|\u2728|\ud83d\ude80|\u26a1|\ud83d\udd25|\ud83d\udca1|\ud83d\udc49)\\s*<(?:strong|b)>"}, {"id": "TYPE-004", "severity": "warn", "weight": 4, "title": "Oversized Display Headline Missing Tight Line-Height", "fix": "Pair display sizes (text-6xl+) with tight line-height (leading-none or leading-[1.08]) and tight tracking.", "pattern": "<h1[^>]*class=[\\\"'][^\\\"']*\\btext-(?:6xl|7xl|8xl)\\b(?![^\\\"']*\\bleading-(?:none|tight|\\[))[^\\\"']*[\\\"']"}, {"id": "COPY-001", "severity": "error", "weight": 10, "title": "Banned AI Marketing Buzzword Headline", "fix": "State the concrete capability, audience, and measurable outcome in plain language.", "pattern": "\\b(?:unleash the power of|elevate your workflow|supercharge your|revolutionize the way|next-generation ai|unlock your full potential|seamlessly integrate|transform the way you|reimagine your|future of [a-z]+ is here)\\b"}, {"id": "COPY-002", "severity": "error", "weight": 8, "title": "Generic AI Filler Copy / Buzzword Soup", "fix": "Replace vague superlatives with specific facts, workflows, constraints, or real numbers.", "pattern": "\\b(?:cutting-edge|game-changing|delve into|harness the power|empowering teams|effortlessly scale|robust and scalable|blazingly fast|all-in-one solution|synergize|paradigm shift)\\b"}, {"id": "COPY-003", "severity": "error", "weight": 10, "title": "Fabricated AI Persona Names in Testimonials", "fix": "Use verified customer quotes or explicit placeholder slots ([Customer Name, Role]) until real copy is provided.", "pattern": "\\b(?:Sarah Jenkins|Alex Rivera|Marcus Vance|Elena Rostova|Maya Lin|Liam Chen|Jordan Taylor|David Kim|Acme Corp|TechFlow|InnovateX|NexusAI|SynergyLabs)\\b"}, {"id": "COPY-004", "severity": "error", "weight": 9, "title": "Unverified Synthetic Vanity Metrics", "fix": "Use real, verified metrics or omit social-proof counters until real data exists.", "pattern": "\\b(?:10,000\\+?\\s+(?:happy\\s+)?(?:users|teams|customers|companies)|99\\.99%\\s+uptime|10x\\s+faster|500%\\s+roi|trusted by\\s+\\d+,\\d+\\+)\\b"}, {"id": "COPY-005", "severity": "warn", "weight": 5, "title": "Generic CTA Button Pair ('Get Started Free' + 'Learn More')", "fix": "Write action-specific CTAs tied to the real user flow (e.g., 'Install CLI', 'Read Docs', 'Inspect Rules').", "pattern": "(?:Get Started Free|Start Free Trial)[\\s\\S]{0,200}(?:Learn More|Watch Demo)"}, {"id": "COPY-006", "severity": "warn", "weight": 6, "title": "Boilerplate AI Section Cliche Heading", "fix": "Write a specific, declarative heading that communicates an actual product benefit or mechanism.", "pattern": "<h[1-3][^>]*>\\s*(?:Why Choose Us\\??|Trusted by Industry Leaders|Ready to Transform Your|Supercharge Your Team|Everything You Need to Succeed)\\s*</h[1-3]>"}, {"id": "COPY-007", "severity": "warn", "weight": 5, "title": "Placeholder Lorem Ipsum Left in UI", "fix": "Use real product copy or concise bracketed content prompts ([2-sentence value prop]).", "pattern": "\\blorem ipsum dolor sit amet\\b"}, {"id": "COPY-008", "severity": "warn", "weight": 6, "title": "Synthetic SaaS Marketing Filler Phrases", "fix": "Describe the exact task the user finishes faster or more reliably.", "pattern": "\\b(?:dive deep into|unlock seamless|take your [a-z]+ to the next level|built for the modern era|designed for modern teams|streamline your operations)\\b"}, {"id": "LAYOUT-001", "severity": "warn", "weight": 6, "title": "Symmetric 3-Column Icon-Box Card Grid Cliche", "fix": "Vary section structure: pair asymmetric editorial splits, numbered spec rows, or real UI previews.", "pattern": "grid-cols-1\\s+md:grid-cols-3[\\s\\S]{0,400}(?:rounded-2xl|rounded-3xl)[\\s\\S]{0,300}(?:w-12\\s+h-12|h-12\\s+w-12)"}, {"id": "LAYOUT-002", "severity": "warn", "weight": 5, "title": "Center-Aligned Long Body Paragraph", "fix": "Left-align body copy exceeding two lines and constrain measure to 55-70 characters (max-w-prose).", "pattern": "<p[^>]*class=[\\\"'][^\\\"']*text-center[^\\\"']*[\\\"'][^>]*>[^<]{140,}</p>"}, {"id": "LAYOUT-003", "severity": "warn", "weight": 5, "title": "Unbounded Full-Width Body Prose Container", "fix": "Constrain paragraph containers to max-w-prose or ~65ch.", "pattern": "<p[^>]*class=[\\\"'][^\\\"']*w-full[^\\\"']*[\\\"'][^>]*>[^<]{180,}</p>"}, {"id": "LAYOUT-004", "severity": "warn", "weight": 5, "title": "Card-Inside-Card Excessive Border Nesting", "fix": "Flatten nested containers using spacing, subtle surface tints, or hairline dividers.", "pattern": "rounded-(?:2xl|3xl)[^>]*>[\\s\\S]{0,180}<div[^>]*rounded-(?:2xl|3xl)[^>]*shadow-(?:lg|xl|2xl)"}, {"id": "MOTION-001", "severity": "warn", "weight": 5, "title": "Bouncy Scale-Up Hover Cards Everywhere", "fix": "Reserve hover states for interactive controls and use subtle border or background shifts.", "pattern": "hover:scale-(?:105|110)[^\\n]*transition|transition[^\\n]*hover:scale-(?:105|110)"}, {"id": "MOTION-002", "severity": "warn", "weight": 6, "title": "Infinite Bounce / Spin Animations on Static UI", "fix": "Remove perpetual motion from decorative elements and respect prefers-reduced-motion.", "pattern": "\\b(?:animate-bounce|animate-spin)\\b(?![^\\n]*(?:spinner|loading|loader))"}, {"id": "MOTION-003", "severity": "warn", "weight": 5, "title": "Custom Keyframes Without Reduced-Motion Guard", "fix": "Add a @media (prefers-reduced-motion: reduce) rule that disables or minimizes animations.", "pattern": "@keyframes\\s+[a-zA-Z0-9_-]+(?![\\s\\S]*prefers-reduced-motion)"}, {"id": "A11Y-001", "severity": "error", "weight": 8, "title": "Low-Contrast Gray-on-Light Body Text", "fix": "Use slate-600/neutral-600 (#525252 or darker) for secondary copy on light surfaces.", "pattern": "text-(?:gray|slate|zinc)-(?:300|400)\\b(?=[^\\n]*bg-(?:white|gray-50|slate-50))"}, {"id": "A11Y-002", "severity": "error", "weight": 7, "title": "Non-Semantic Clickable Div Instead of Button", "fix": "Use a native <button type=\"button\"> or <a href=\"...\"> element instead.", "pattern": "<div[^>]*\\bonClick\\s*=(?![^>]*role=[\\\"']button[\\\"'])"}, {"id": "A11Y-003", "severity": "error", "weight": 7, "title": "Image Element Missing Alt Attribute", "fix": "Add descriptive alt text (or alt=\"\" for purely decorative images).", "pattern": "<img\\b(?![^>]*\\balt\\s*=)[^>]*>"}];
+    let activePreset = "editorial-paper";
+
+    function showTab(name, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['presets', 'scanner', 'contrast'].forEach(id => {
+        document.getElementById('tab-' + id).classList.toggle('hidden', id !== name);
+      });
+    }
+
+    function formatExport(key, fmt) {
+      const p = PRESETS[key], t = p.tokens;
+      if (fmt === 'tailwind') {
+        return `/* Tailwind CSS v4 @theme — ${p.label} */\n@theme {\n  --color-canvas: ${t['bg-canvas']};\n  --color-surface: ${t['bg-surface']};\n  --color-ink: ${t['ink-primary']};\n  --color-accent: ${t['accent']};\n  --font-display: ${t['font-display']};\n  --font-sans: ${t['font-sans']};\n}`;
+      }
+      if (fmt === 'shadcn') {
+        return `/* shadcn/ui theme — ${p.label} */\n:root {\n  --background: ${t['bg-canvas']};\n  --foreground: ${t['ink-primary']};\n  --card: ${t['bg-surface']};\n  --primary: ${t['accent']};\n  --primary-foreground: ${t['accent-ink']};\n  --border: ${t['border-hairline']};\n}`;
+      }
+      return `/* CSS Tokens — ${p.label} */\n:root {\n` + Object.entries(t).map(([k, v]) => `  --${k}: ${v};`).join('\n') + `\n}`;
+    }
+
+    function applyPreset(key) {
+      activePreset = key;
+      const p = PRESETS[key];
+      Object.entries(p.tokens).forEach(([k, v]) => document.documentElement.style.setProperty('--' + k, v));
+      document.getElementById('preview-tagline').textContent = p.label + ' — ' + p.tagline;
+      document.getElementById('token-export-box').textContent = formatExport(key, 'tailwind');
+      document.querySelectorAll('.preset-chip').forEach(c => c.classList.toggle('active', c.dataset.key === key));
+    }
+
+    function copyTokens(fmt) {
+      const text = formatExport(activePreset, fmt);
+      document.getElementById('token-export-box').textContent = text;
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+    }
+
+    function runBrowserScan() {
+      const code = document.getElementById('scan-input').value;
+      const hits = [];
+      for (const r of RULES) {
+        try {
+          const re = new RegExp(r.pattern, 'gim');
+          const m = code.match(re);
+          if (m) hits.push({ ...r, match: m[0] });
+        } catch (_) {}
+      }
+      const score = Math.min(100, hits.reduce((acc, h) => acc + h.weight, 0));
+      const box = document.getElementById('scan-results');
+      if (!hits.length) {
+        box.innerHTML = '<strong>Slop Score: 0/100 (CRAFT)</strong> — No AI-slop patterns detected.';
+        return;
+      }
+      box.innerHTML = `<div style="margin-bottom:0.75rem;"><strong>Slop Score: ${score}/100</strong> (${hits.length} rule(s) triggered)</div>` +
+        hits.map(h => `<div class="finding"><span class="badge badge-${h.severity}">${h.severity.toUpperCase()}</span><code>${h.id}</code> <strong>${h.title}</strong><div style="color:var(--ink-secondary);margin-top:0.25rem;">Fix: ${h.fix}</div></div>`).join('');
+    }
+
+    function lum(hex) {
+      const c = hex.replace('#', '');
+      const rgb = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+
+    function updateContrast() {
+      const fg = document.getElementById('fg-hex').value;
+      const bg = document.getElementById('bg-hex').value;
+      if (!/^#[0-9a-fA-F]{6}$/.test(fg) || !/^#[0-9a-fA-F]{6}$/.test(bg)) return;
+      const l1 = lum(fg), l2 = lum(bg);
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      const prev = document.getElementById('contrast-preview');
+      prev.style.color = fg; prev.style.background = bg;
+      document.getElementById('contrast-output').textContent = `Ratio: ${ratio.toFixed(2)}:1 | AA Normal: ${ratio >= 4.5 ? 'PASS' : 'FAIL'} | AAA Normal: ${ratio >= 7 ? 'PASS' : 'FAIL'}`;
+    }
+
+    function syncColor(which) { document.getElementById(which + '-hex').value = document.getElementById(which + '-pick').value; updateContrast(); }
+    function syncHex(which) {
+      const v = document.getElementById(which + '-hex').value;
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) document.getElementById(which + '-pick').value = v;
+      updateContrast();
+    }
+
+    const btnWrap = document.getElementById('preset-buttons');
+    Object.entries(PRESETS).forEach(([key, meta]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'preset-chip'; b.dataset.key = key; b.textContent = meta.label;
+      b.onclick = () => applyPreset(key);
+      btnWrap.appendChild(b);
+    });
+    applyPreset('editorial-paper');
+    updateContrast();
+  </script>
+</body>
+</html>

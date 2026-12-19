@@ -1,4 +1,4 @@
-/* Preset: Swiss Grid — Crisp modernist typography & signal cobalt */
+/* Preset: Swiss Grid — Crisp modernist off-white with signal cobalt and sharp geometry */
 :root {
   --bg-canvas: #f7f7f5;
   --bg-surface: #ffffff;
@@ -17,4 +17,8 @@
   --radius-sm: 2px;
   --radius-md: 4px;
   --measure: 62ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

@@ -1,4 +1,4 @@
-/* Preset: Editorial Paper — Warm print-inspired light theme */
+/* Preset: Editorial Paper — Warm print-inspired light theme with burnt sienna accent */
 :root {
   --bg-canvas: #faf9f6;
   --bg-surface: #ffffff;
@@ -17,4 +17,8 @@
   --radius-sm: 4px;
   --radius-md: 8px;
   --measure: 64ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

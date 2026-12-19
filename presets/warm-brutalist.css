@@ -1,0 +1,24 @@
+/* Preset: Warm Brutalist — High-contrast acid-free cream with crisp 1.5px ink borders */
+:root {
+  --bg-canvas: #f4efe6;
+  --bg-surface: #fbf8f2;
+  --bg-subtle: #e7dfd1;
+  --ink-primary: #161514;
+  --ink-secondary: #3b3834;
+  --ink-muted: #5c5750;
+  --border-hairline: #161514;
+  --border-strong: #161514;
+  --accent: #c83e2b;
+  --accent-hover: #a62e1e;
+  --accent-ink: #ffffff;
+  --font-display: "Syne", "Arial Black", sans-serif;
+  --font-sans: "Work Sans", system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --measure: 62ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unslop-design"
-version = "2.0.0"
-description = "Remove AI-slop design patterns from UI projects across 13 AI assistants including Gemini, Antigravity, ChatGPT, Codex, Claude, Claude Code, and OpenCode."
+version = "3.0.0"
+description = "Remove AI-slop design patterns with an auto-fix CLI, 8 craft presets, Tailwind v4 & shadcn/ui token exporter, live playground, and 13 AI platform adapters."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"

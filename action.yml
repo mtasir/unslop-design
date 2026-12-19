@@ -27,4 +27,4 @@ runs:
         if [ "${{ inputs.strict }}" = "true" ]; then
           STRICT_FLAG="--strict"
         fi
-        python3 "${{ github.action_path }}/cli/unslop.py" scan "${{ inputs.path }}"           --format "${{ inputs.format }}"           --max-score "${{ inputs.max-score }}"           $STRICT_FLAG
+        python3 "${{ github.action_path }}/cli/unslop.py" scan "${{ inputs.path }}" --format "${{ inputs.format }}" --max-score "${{ inputs.max-score }}" $STRICT_FLAG

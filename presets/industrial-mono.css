@@ -1,4 +1,4 @@
-/* Preset: Industrial Mono — Precision hardware / developer telemetry */
+/* Preset: Industrial Mono — Precision telemetry and developer tool aesthetic with signal amber */
 :root {
   --bg-canvas: #151617;
   --bg-surface: #1c1e20;
@@ -17,4 +17,8 @@
   --radius-sm: 2px;
   --radius-md: 4px;
   --measure: 68ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

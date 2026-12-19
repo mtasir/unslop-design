@@ -1,4 +1,4 @@
-/* Preset: Botanical Calm — Soft stone & deep forest restraint */
+/* Preset: Botanical Calm — Soft limestone neutral paired with deep forest green */
 :root {
   --bg-canvas: #f6f5f0;
   --bg-surface: #fcfcf9;
@@ -17,4 +17,8 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --measure: 65ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

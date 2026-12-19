@@ -1,0 +1,24 @@
+/* Preset: Tokyo Ink — Sumi charcoal paper with restrained vermilion stamp accent */
+:root {
+  --bg-canvas: #141416;
+  --bg-surface: #1c1c1f;
+  --bg-subtle: #252529;
+  --ink-primary: #f3f2ee;
+  --ink-secondary: #bab8b0;
+  --ink-muted: #8c8a82;
+  --border-hairline: #2d2d33;
+  --border-strong: #44444d;
+  --accent: #d94336;
+  --accent-hover: #e8574a;
+  --accent-ink: #ffffff;
+  --font-display: "Shippori Mincho", Georgia, serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --measure: 64ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

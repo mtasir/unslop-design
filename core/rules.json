@@ -1,7 +1,7 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "3.0.0",
   "name": "unslop-design-rules",
-  "description": "30 machine-readable anti-AI-slop design rules across color, components, typography, copy, layout, motion, and accessibility.",
+  "description": "35 machine-readable anti-AI-slop design rules across color, components, typography, copy, layout, motion, and accessibility.",
   "rules": [
     {
       "id": "COLOR-001",
@@ -216,8 +216,25 @@
         ".vue",
         ".svelte"
       ],
-      "why": "Wrapping every card or CTA in a 1px rainbow gradient border is a recurring LLM styling clich\u00e9.",
+      "why": "Wrapping every card or CTA in a 1px rainbow gradient border is a recurring LLM styling cliche.",
       "fix": "Use a crisp solid 1px border (e.g., var(--border-hairline)) with a clean hover border transition."
+    },
+    {
+      "id": "STYLE-007",
+      "category": "components",
+      "severity": "warn",
+      "weight": 5,
+      "title": "Translucent Ring-Glow Dark Card Boilerplate",
+      "pattern": "ring-1\\s+ring-white/(?:10|15|20)[^\\n\\\"'`]*bg-white/(?:5|10)",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "Stacking translucent white/5 fills with ring-white/10 creates washed-out low-contrast dark mode templates.",
+      "fix": "Use distinct solid dark surface tokens (--bg-surface, --bg-subtle) with crisp solid borders."
     },
     {
       "id": "TYPE-001",
@@ -269,6 +286,23 @@
       ],
       "why": "Checkmark/rocket emoji bullets followed by bold colon labels look copied directly from a chatbot response.",
       "fix": "Use clean typographic lists, specification rows, or monochrome vector icons."
+    },
+    {
+      "id": "TYPE-004",
+      "category": "typography",
+      "severity": "warn",
+      "weight": 4,
+      "title": "Oversized Display Headline Missing Tight Line-Height",
+      "pattern": "<h1[^>]*class=[\\\"'][^\\\"']*\\btext-(?:6xl|7xl|8xl)\\b(?![^\\\"']*\\bleading-(?:none|tight|\\[))[^\\\"']*[\\\"']",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "Huge display headlines with default body line-height float apart vertically and weaken visual impact.",
+      "fix": "Pair display sizes (text-6xl+) with tight line-height (leading-none or leading-[1.08]) and tight tracking."
     },
     {
       "id": "COPY-001",
@@ -362,7 +396,7 @@
       "category": "copy",
       "severity": "warn",
       "weight": 6,
-      "title": "Boilerplate AI Section Clich\u00e9 Heading",
+      "title": "Boilerplate AI Section Cliche Heading",
       "pattern": "<h[1-3][^>]*>\\s*(?:Why Choose Us\\??|Trusted by Industry Leaders|Ready to Transform Your|Supercharge Your Team|Everything You Need to Succeed)\\s*</h[1-3]>",
       "file_types": [
         ".html",
@@ -391,6 +425,24 @@
       ],
       "why": "Lorem ipsum hides real copy length problems and ships broken visual hierarchy.",
       "fix": "Use real product copy or concise bracketed content prompts ([2-sentence value prop])."
+    },
+    {
+      "id": "COPY-008",
+      "category": "copy",
+      "severity": "warn",
+      "weight": 6,
+      "title": "Synthetic SaaS Marketing Filler Phrases",
+      "pattern": "\\b(?:dive deep into|unlock seamless|take your [a-z]+ to the next level|built for the modern era|designed for modern teams|streamline your operations)\\b",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte",
+        ".md"
+      ],
+      "why": "Vague corporate filler phrases read like untouched chatbot copy.",
+      "fix": "Describe the exact task the user finishes faster or more reliably."
     },
     {
       "id": "LAYOUT-001",
@@ -442,6 +494,23 @@
       ],
       "why": "Full-viewport-width lines make readers lose their place when scanning across wide monitors.",
       "fix": "Constrain paragraph containers to max-w-prose or ~65ch."
+    },
+    {
+      "id": "LAYOUT-004",
+      "category": "layout",
+      "severity": "warn",
+      "weight": 5,
+      "title": "Card-Inside-Card Excessive Border Nesting",
+      "pattern": "rounded-(?:2xl|3xl)[^>]*>[\\s\\S]{0,180}<div[^>]*rounded-(?:2xl|3xl)[^>]*shadow-(?:lg|xl|2xl)",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "Nesting rounded shadowed boxes inside rounded shadowed boxes adds clutter without hierarchy.",
+      "fix": "Flatten nested containers using spacing, subtle surface tints, or hairline dividers."
     },
     {
       "id": "MOTION-001",
@@ -523,6 +592,23 @@
       ],
       "why": "Clickable <div> elements without semantic roles break keyboard navigation and screen readers.",
       "fix": "Use a native <button type=\"button\"> or <a href=\"...\"> element instead."
+    },
+    {
+      "id": "A11Y-003",
+      "category": "accessibility",
+      "severity": "error",
+      "weight": 7,
+      "title": "Image Element Missing Alt Attribute",
+      "pattern": "<img\\b(?![^>]*\\balt\\s*=)[^>]*>",
+      "file_types": [
+        ".html",
+        ".jsx",
+        ".tsx",
+        ".vue",
+        ".svelte"
+      ],
+      "why": "AI-generated markup often drops alt attributes, breaking screen-reader accessibility.",
+      "fix": "Add descriptive alt text (or alt=\"\" for purely decorative images)."
     }
   ]
 }
